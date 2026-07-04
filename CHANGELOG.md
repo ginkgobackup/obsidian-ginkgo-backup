@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.9] - 2026-07-04
+
+### Fixed
+- **即时推送在插件启动后不生效**：`StagingManager.initialize()` 未调用 `setupAutoBackup()`，导致文件 `modify` 监听器与防抖推送函数仅在用户修改设置时才被注册。现在插件启动即注册。
+- **调整防抖时间后旧定时器残留**：`setupAutoBackup()` 重建防抖函数前未取消上一轮定时器，可能在旧延迟上误触发推送。现在重建前先 `cancel()`。
+
+### Changed
+- **设置页滑块显示当前值**：防抖延迟、全量备份间隔、状态刷新间隔、大文件阈值四个滑块此前只显示裸数字（如 `30000`、`60`），用户无法判断实际时长。现在通过 `setDynamicTooltip`（Obsidian <1.13 鼠标悬停浮窗）和 `setDisplayFormat`（Obsidian ≥1.13 滑块旁内联）显示格式化时长（如 `5 秒`、`1 分 30 秒`、`1 小时 30 分`、`5 MB`）。新增 `time.seconds` / `time.minutes` / `time.hours` 三组中英文 i18n key。
+
 ## [0.5.8] - 2026-07-04
 
 ### Fixed
