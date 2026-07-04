@@ -123,7 +123,7 @@ export default class GinkgoBackupPlugin extends Plugin {
 
 	async loadSettings() {
 		const data = await this.loadData() as Record<string, unknown> | null;
-		this.settings = Object.assign({}, DEFAULT_SETTINGS, data) as GinkgoBackupSettings;
+		this.settings = Object.assign({}, DEFAULT_SETTINGS, data);
 		if (data && typeof data.autoBackupOnSave === "boolean") {
 			this.settings.autoBackup = data.autoBackupOnSave;
 			delete (this.settings as unknown as Record<string, unknown>).autoBackupOnSave;

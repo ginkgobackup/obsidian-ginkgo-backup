@@ -6,6 +6,8 @@
 [![Obsidian](https://img.shields.io/badge/Obsidian-1.0%2B-7c3aed)](https://obsidian.md)
 [![Platform](https://img.shields.io/badge/platform-desktop-4a4a4a)](./manifest.json)
 
+> **Requires the [Ginkgo Backup](https://ginkgobackup.com/#download) desktop app** (macOS / Windows / Linux, free). This plugin is its Obsidian frontend — it does not back up on its own.
+
 ## Overview
 
 Ever rewritten a paragraph and wished you could get the original back? Or merged a note by mistake and lost half your work?
@@ -24,15 +26,21 @@ Ginkgo Backup captures every save into a versioned timeline, so any previous sta
 
 ## Quick Start
 
-1. **Install Ginkgo Backup** — Download from [ginkgobackup.com](https://ginkgobackup.com/#download), launch it, and copy the API token from *Settings → API*.
-2. **Enable the plugin** — In Obsidian, open *Settings → Community plugins*, install this plugin, and enable it.
-3. **Follow the setup guide** — On first launch the plugin shows a 4-step welcome modal. Paste your API token and click **Test connection**.
+1. **Install the desktop app** — Download from [ginkgobackup.com](https://ginkgobackup.com/#download), launch it, and copy the API token from *Settings → API*.
+2. **Add & enable the plugin** — In Obsidian, open *Settings → Community plugins*, install this plugin, and enable it.
+3. **Connect & pick a vault** — The welcome guide walks you through pasting the token and testing the connection. Then run `Ginkgo: Configure source` to pick the repository for this vault. Done — your notes are now versioned.
 
    ![Setup guide](./docs/screenshots/setup-guide.png)
 
-4. **Configure the backup source** — Run the command `Ginkgo: Configure source` and pick the repository for this vault. Done — your notes are now versioned.
-
 > Tip: set a **Vault identifier** (e.g. your machine name) in settings when the same vault is synced across multiple devices. This keeps per-device hash caches isolated.
+
+## How it works
+
+```
+Obsidian save → plugin → Ginkgo Backup desktop engine → local versioned storage
+```
+
+The plugin is a lightweight frontend; the actual backup engine (snapshot storage, deduplication, scheduling) runs as a standalone desktop app. This separation is intentional — your vault history stays **independent of Obsidian's lifecycle**. Backups keep running even if Obsidian is closed, the plugin is disabled, or you uninstall it later. Your history survives all of those.
 
 ## Features
 
@@ -123,15 +131,12 @@ If the plugin is not yet available in the community browser, or you want to test
 ## Disclosures
 
 - **Network use** — This plugin communicates with the [Ginkgo Backup](https://ginkgobackup.com) desktop app running on your machine (default `127.0.0.1:9275`). No data is sent to remote servers.
-- **Free vs paid** — The Ginkgo Backup desktop app is free for local backups, restore, encryption, and mesh networking. Cloud backup and Notion backup require a [paid license](https://ginkgobackup.com/#pricing). The Obsidian plugin works fully with the free version.
+- **Free vs paid** — The Obsidian plugin is fully functional with the free version of Ginkgo Backup.
 
 ## FAQ
 
 **Does this work on mobile?**
 The plugin runs on desktop only — full backups require the desktop engine to scan your vault directory. If you sync your vault across devices (iCloud, Dropbox, Syncthing, etc.), mobile edits are automatically backed up once they sync to a desktop running Ginkgo Backup.
-
-**Why do I need a separate desktop app?**
-The plugin is a lightweight frontend; the actual backup engine (snapshot storage, deduplication, scheduling) runs as a standalone app. This keeps your vault history independent of Obsidian's lifecycle — your backups survive even if Obsidian is closed or the plugin is uninstalled.
 
 **Can I diff binary files like images?**
 No — instant push covers text files (`md`, `canvas`, `base`, `json`, `css`). Binary attachments are captured by full backups and can be restored, but not diffed line-by-line.

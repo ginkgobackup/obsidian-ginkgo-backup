@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.7] - 2026-07-04
+
+### Changed
+- **列表页描述重写**：`manifest.json` 的 `description` 从"local-first"自包含话术改为明示「需配合 Ginkgo Backup 桌面端使用」，避免用户安装后才发现依赖。
+- **README hero 加前置声明**：在 tagline 下方、Overview 之前插入 blockquote，明确说明本插件是桌面端前端、不能独立备份。
+- **Quick Start 精简为 3 步**：移除"4-step welcome modal"递归描述，改为"the welcome guide walks you through connecting"。
+- **新增「How it works」章节**：把原 FAQ 中「Why do I need a separate desktop app?」答案上提，配文字架构图，将依赖重新定位为「备份独立于 Obsidian 生命周期」的优势。
+- **Disclosures 收紧付费说明**：移除桌面端付费档位（Cloud / Notion backup）的提及，插件页只声明"插件在免费版本下功能完整"。
+
+### Removed
+- **FAQ「Why do I need a separate desktop app?」条目**：内容已迁移到「How it works」章节。
+
 ## [0.5.0] - 2026-06-30
 
 ### Added

@@ -1,9 +1,9 @@
 {
 	"id": "ginkgo-backup",
 	"name": "Ginkgo Backup",
-	"version": "0.5.6",
+	"version": "0.5.7",
 	"minAppVersion": "1.7.2",
-	"description": "A time machine for your vault — visual timeline, version diff, one-click restore. No Git required, free, open source, local-first.",
+	"description": "Version your vault with a visual timeline and one-click restore. Pairs with the free Ginkgo Backup desktop app — no Git, no cloud, no subscription.",
 	"author": "Ginkgo Backup",
 	"authorUrl": "https://github.com/ginkgobackup",
 	"isDesktopOnly": true
