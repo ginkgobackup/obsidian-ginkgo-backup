@@ -71,7 +71,6 @@ export default class GinkgoBackupPlugin extends Plugin {
 			this.client,
 			this.settings,
 			() => this.connectionManager.vaultSourceId,
-			() => { void this.backupVault(); },
 			(ref: EventRef) => this.registerEvent(ref)
 		);
 
@@ -124,9 +123,10 @@ export default class GinkgoBackupPlugin extends Plugin {
 	async loadSettings() {
 		const data = await this.loadData() as Record<string, unknown> | null;
 		this.settings = Object.assign({}, DEFAULT_SETTINGS, data);
-		if (data && typeof data.autoBackupOnSave === "boolean") {
-			this.settings.autoBackup = data.autoBackupOnSave;
-			delete (this.settings as unknown as Record<string, unknown>).autoBackupOnSave;
+		// 迁移：旧字段 autoBackupDebounceMs（毫秒）→ autoBackupDebounceSec（秒）
+		if (data && typeof data.autoBackupDebounceMs === "number" && data.autoBackupDebounceMs > 0) {
+			this.settings.autoBackupDebounceSec = Math.max(5, Math.round(data.autoBackupDebounceMs / 1000));
+			delete (this.settings as unknown as Record<string, unknown>).autoBackupDebounceMs;
 		}
 		// 始终排除 Obsidian 配置目录（位置可被用户自定义，不硬编码 .obsidian）
 		const configDir = this.app.vault.configDir;

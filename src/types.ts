@@ -12,9 +12,7 @@ export interface GinkgoBackupSettings {
 	apiToken: string;
 	refreshInterval: number;
 	showStatusBar: boolean;
-	autoBackup: boolean;
-	autoBackupIntervalMinutes: number;
-	autoBackupDebounceMs: number;
+	autoBackupDebounceSec: number;
 	stagingPushOnSave: boolean;
 	sourceId: number;
 	excludePaths: string[];
@@ -31,9 +29,7 @@ export const DEFAULT_SETTINGS: GinkgoBackupSettings = {
 	apiToken: "",
 	refreshInterval: 60,
 	showStatusBar: true,
-	autoBackup: false,
-	autoBackupIntervalMinutes: 60,
-	autoBackupDebounceMs: 30000,
+	autoBackupDebounceSec: 30,
 	stagingPushOnSave: true,
 	sourceId: 0,
 	excludePaths: [".trash", ".DS_Store"],

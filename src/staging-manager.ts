@@ -35,8 +35,6 @@ export class StagingManager {
 	private debouncedSavePending?: Debouncer<[], unknown>;
 	private debouncedStagingPush?: Debouncer<[], unknown>;
 	private modifyEventRef?: EventRef;
-	private autoBackupTimer?: number;
-	private onBackupVault: () => void;
 	private registerEvent: (ref: EventRef) => void;
 
 	constructor(
@@ -44,14 +42,12 @@ export class StagingManager {
 		client: GinkgoBackupClient,
 		settings: GinkgoBackupSettings,
 		getVaultSourceId: () => number,
-		onBackupVault: () => void,
 		registerEvent: (ref: EventRef) => void
 	) {
 		this.app = app;
 		this.client = client;
 		this.settings = settings;
 		this.getVaultSourceId = getVaultSourceId;
-		this.onBackupVault = onBackupVault;
 		this.registerEvent = registerEvent;
 	}
 
@@ -82,14 +78,6 @@ export class StagingManager {
 			this.app.vault.offref(this.modifyEventRef);
 			this.modifyEventRef = undefined;
 		}
-		this.stopAutoBackupTimer();
-	}
-
-	private stopAutoBackupTimer() {
-		if (this.autoBackupTimer) {
-			window.clearTimeout(this.autoBackupTimer);
-			this.autoBackupTimer = undefined;
-		}
 	}
 
 	async persist() {
@@ -104,7 +92,6 @@ export class StagingManager {
 			this.app.vault.offref(this.modifyEventRef);
 			this.modifyEventRef = undefined;
 		}
-		this.stopAutoBackupTimer();
 		// 取消上一轮防抖定时器，避免调整防抖时间时旧定时器按旧延迟误触发推送。
 		this.debouncedStagingPush?.cancel();
 
@@ -116,7 +103,7 @@ export class StagingManager {
 					await this.stagingPushPendingFiles();
 				}
 			},
-			this.settings.autoBackupDebounceMs
+			this.settings.autoBackupDebounceSec * 1000
 		);
 
 		if (this.settings.stagingPushOnSave) {
@@ -139,21 +126,6 @@ export class StagingManager {
 			});
 			this.registerEvent(this.modifyEventRef);
 		}
-
-		if (this.settings.autoBackup) {
-			this.scheduleAutoBackup();
-		}
-	}
-
-	private scheduleAutoBackup() {
-		const intervalMs = this.settings.autoBackupIntervalMinutes * 60 * 1000;
-		this.autoBackupTimer = window.setTimeout(() => {
-			const sourceId = this.getVaultSourceId();
-			if (sourceId > 0) {
-				this.onBackupVault();
-			}
-			this.scheduleAutoBackup();
-		}, intervalMs);
 	}
 
 	private isWatchedExtension(file: TFile): boolean {

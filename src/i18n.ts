@@ -108,10 +108,6 @@ export type I18nKey =
 	| "setting.sourceNotConfigured"
 	| "setting.reconfigure"
 	| "setting.oneClickConfig"
-	| "setting.autoBackup"
-	| "setting.autoBackupDesc"
-	| "setting.autoBackupInterval"
-	| "setting.autoBackupIntervalDesc"
 	| "setting.debounceDelay"
 	| "setting.debounceDelayDesc"
 	| "setting.watchExtensionsDesc2"
@@ -366,12 +362,8 @@ const translations: Record<Locale, Record<I18nKey, string>> = {
 		"setting.sourceNotConfigured": "未配置，点击一键配置选择仓库",
 		"setting.reconfigure": "重新配置",
 		"setting.oneClickConfig": "一键配置",
-		"setting.autoBackup": "定时全量备份",
-		"setting.autoBackupDesc": "按设定间隔自动执行全量备份（与即时推送互不冲突）",
-		"setting.autoBackupInterval": "全量备份间隔（分钟）",
-		"setting.autoBackupIntervalDesc": "自动全量备份的触发间隔，默认 60 分钟",
 		"setting.debounceDelay": "即时推送防抖延迟",
-		"setting.debounceDelayDesc": "文件保存后等待多久再触发即时推送（毫秒）",
+		"setting.debounceDelayDesc": "文件保存后等待多久再触发即时推送（秒）",
 		"setting.watchExtensionsDesc2": "即时推送的文件扩展名，逗号或换行分隔（如 md, canvas, base）。其他文件由兜底备份覆盖",
 		"setting.excludePathsDesc2": "不备份的路径前缀，每行一个（如 .trash, .DS_Store）。Obsidian 配置目录会自动排除",
 		"setting.refreshIntervalDesc2": "状态栏刷新间隔（秒）",
@@ -623,12 +615,8 @@ const translations: Record<Locale, Record<I18nKey, string>> = {
 		"setting.sourceNotConfigured": "Not configured, click one-click config to select repositories",
 		"setting.reconfigure": "Reconfigure",
 		"setting.oneClickConfig": "One-click config",
-		"setting.autoBackup": "Scheduled full backup",
-		"setting.autoBackupDesc": "Automatically run a full backup at the configured interval (independent of instant push)",
-		"setting.autoBackupInterval": "Full backup interval (minutes)",
-		"setting.autoBackupIntervalDesc": "How often to trigger an automatic full backup, default 60 minutes",
 		"setting.debounceDelay": "Instant push debounce delay",
-		"setting.debounceDelayDesc": "How long to wait after save before triggering instant push (milliseconds)",
+		"setting.debounceDelayDesc": "How long to wait after a file save before triggering an instant push (seconds)",
 		"setting.watchExtensionsDesc2": "Extensions for instant push, comma or newline separated (e.g. md, canvas, base). Other files are covered by periodic full backup",
 		"setting.excludePathsDesc2": "Path prefixes to exclude, one per line (e.g. .trash, .DS_Store). The Obsidian config folder is auto-excluded",
 		"setting.refreshIntervalDesc2": "Status bar refresh interval (seconds)",

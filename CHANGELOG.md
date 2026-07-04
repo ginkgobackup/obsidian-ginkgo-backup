@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.10] - 2026-07-04
+
+### Removed
+- **定时全量备份**：从设置页移除「定时全量备份」开关与「全量备份间隔」滑块。Ginkgo Backup 桌面端已提供定时全量备份能力，插件层重复实现不再保留。底层 `autoBackup` / `autoBackupIntervalMinutes` 字段及 `StagingManager.scheduleAutoBackup()` / `autoBackupTimer` 一并删除，`StagingManager` 不再持有 `onBackupVault` 回调。
+
+### Changed
+- **防抖延迟单位改为秒**：原 `autoBackupDebounceMs`（默认 30000ms）改为 `autoBackupDebounceSec`（默认 30s）。设置页滑块范围调整为 5-120 秒，步进 5 秒。`loadSettings` 自动迁移旧配置（毫秒 → 秒）。
+
 ## [0.5.9] - 2026-07-04
 
 ### Fixed

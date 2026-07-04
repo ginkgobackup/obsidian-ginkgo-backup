@@ -156,18 +156,6 @@ export class GinkgoBackupSettingTab extends PluginSettingTab {
 	}
 
 	/**
-	 * 把分钟格式化为可读时长，用于全量备份间隔滑块。
-	 * 例：30 → "30 分"，90 → "1 小时 30 分"。
-	 */
-	private formatMinutes(minutes: number): string {
-		if (minutes < 60) return t("time.minutes", { count: minutes });
-		const hours = Math.floor(minutes / 60);
-		const mins = minutes % 60;
-		if (mins === 0) return t("time.hours", { count: hours });
-		return `${t("time.hours", { count: hours })} ${t("time.minutes", { count: mins })}`;
-	}
-
-	/**
 	 * 给滑块同时启用：
 	 * - 旧版 Obsidian（<1.13.0）：鼠标悬停浮窗显示当前值（setDynamicTooltip）
 	 * - 新版 Obsidian（≥1.13.0）：滑块旁内联显示格式化后的值（setDisplayFormat）
@@ -308,41 +296,13 @@ export class GinkgoBackupSettingTab extends PluginSettingTab {
 			.setDisabled(!this.plugin.settings.stagingPushOnSave)
 			.addSlider((slider) => {
 				slider
-					.setLimits(5000, 120000, 5000)
-					.setValue(this.plugin.settings.autoBackupDebounceMs)
+					.setLimits(5, 120, 5)
+					.setValue(this.plugin.settings.autoBackupDebounceSec)
 					.onChange(async (value) => {
-						this.plugin.settings.autoBackupDebounceMs = value;
+						this.plugin.settings.autoBackupDebounceSec = value;
 						await this.plugin.saveSettings();
 					});
-				this.applySliderDisplay(slider, (v) => this.formatMilliseconds(v));
-			});
-
-		new Setting(containerEl)
-			.setName(t("setting.autoBackup"))
-			.setDesc(t("setting.autoBackupDesc"))
-			.addToggle((toggle) =>
-				toggle
-					.setValue(this.plugin.settings.autoBackup)
-					.onChange(async (value) => {
-						this.plugin.settings.autoBackup = value;
-						await this.plugin.saveSettings();
-						this.display();
-					})
-			);
-
-		new Setting(containerEl)
-			.setName(t("setting.autoBackupInterval"))
-			.setDesc(t("setting.autoBackupIntervalDesc"))
-			.setDisabled(!this.plugin.settings.autoBackup)
-			.addSlider((slider) => {
-				slider
-					.setLimits(5, 1440, 5)
-					.setValue(this.plugin.settings.autoBackupIntervalMinutes)
-					.onChange(async (value) => {
-						this.plugin.settings.autoBackupIntervalMinutes = value;
-						await this.plugin.saveSettings();
-					});
-				this.applySliderDisplay(slider, (v) => this.formatMinutes(v));
+				this.applySliderDisplay(slider, (v) => this.formatMilliseconds(v * 1000));
 			});
 
 		new Setting(containerEl)
