@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.8] - 2026-07-04
+
+### Fixed
+- **平台声明修正**：README hero blockquote、Requirements 章节及 SetupGuide 首步文案（中英双语）中移除 macOS / Linux，仅保留 Windows，与官网下载页实际可用平台一致。
+
 ## [0.5.7] - 2026-07-04
 
 ### Changed

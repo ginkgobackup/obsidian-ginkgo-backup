@@ -6,7 +6,7 @@
 [![Obsidian](https://img.shields.io/badge/Obsidian-1.0%2B-7c3aed)](https://obsidian.md)
 [![Platform](https://img.shields.io/badge/platform-desktop-4a4a4a)](./manifest.json)
 
-> **Requires the [Ginkgo Backup](https://ginkgobackup.com/#download) desktop app** (macOS / Windows / Linux, free). This plugin is its Obsidian frontend — it does not back up on its own.
+> **Requires the [Ginkgo Backup](https://ginkgobackup.com/#download) desktop app** (Windows, free). This plugin is its Obsidian frontend — it does not back up on its own.
 
 ## Overview
 
@@ -70,7 +70,7 @@ The plugin is a lightweight frontend; the actual backup engine (snapshot storage
 ## Requirements
 
 - [Obsidian](https://obsidian.md) **1.0+** (desktop)
-- [Ginkgo Backup](https://ginkgobackup.com/#download) desktop app (macOS / Windows / Linux) — the backup engine that powers this plugin
+- [Ginkgo Backup](https://ginkgobackup.com/#download) desktop app (Windows) — the backup engine that powers this plugin
 
 ## Settings
 
