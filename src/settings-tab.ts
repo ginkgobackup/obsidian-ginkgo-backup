@@ -1,4 +1,4 @@
-import { App, Modal, Notice, PluginSettingTab, Setting } from "obsidian";
+import { App, Modal, Notice, PluginSettingTab, Setting, type SliderComponent } from "obsidian";
 import GinkgoBackupPlugin from "./main";
 import { t, setStoredLocale, setActiveLocale } from "./i18n";
 import type { Repository } from "./types";
@@ -142,8 +142,46 @@ export class GinkgoBackupSettingTab extends PluginSettingTab {
 		this.renderHelpSection(containerEl);
 	}
 
-	private renderConnectionSection(containerEl: HTMLElement) {
+	/**
+	 * 把毫秒格式化为可读时长，用于防抖滑块等。
+	 * 例：5000 → "5 秒"，90000 → "1 分 30 秒"。
+	 */
+	private formatMilliseconds(ms: number): string {
+		const seconds = Math.round(ms / 1000);
+		if (seconds < 60) return t("time.seconds", { count: seconds });
+		const mins = Math.floor(seconds / 60);
+		const secs = seconds % 60;
+		if (secs === 0) return t("time.minutes", { count: mins });
+		return `${t("time.minutes", { count: mins })} ${t("time.seconds", { count: secs })}`;
+	}
 
+	/**
+	 * 把分钟格式化为可读时长，用于全量备份间隔滑块。
+	 * 例：30 → "30 分"，90 → "1 小时 30 分"。
+	 */
+	private formatMinutes(minutes: number): string {
+		if (minutes < 60) return t("time.minutes", { count: minutes });
+		const hours = Math.floor(minutes / 60);
+		const mins = minutes % 60;
+		if (mins === 0) return t("time.hours", { count: hours });
+		return `${t("time.hours", { count: hours })} ${t("time.minutes", { count: mins })}`;
+	}
+
+	/**
+	 * 给滑块同时启用：
+	 * - 旧版 Obsidian（<1.13.0）：鼠标悬停浮窗显示当前值（setDynamicTooltip）
+	 * - 新版 Obsidian（≥1.13.0）：滑块旁内联显示格式化后的值（setDisplayFormat）
+	 * setDisplayFormat 在 1.13.0 才引入，需运行时判断避免旧版崩溃。
+	 */
+	private applySliderDisplay(slider: SliderComponent, format: (value: number) => string) {
+		slider.setDynamicTooltip();
+		const anySlider = slider as unknown as { setDisplayFormat?: (format: (value: number) => string) => unknown };
+		if (typeof anySlider.setDisplayFormat === "function") {
+			anySlider.setDisplayFormat(format);
+		}
+	}
+
+	private renderConnectionSection(containerEl: HTMLElement) {
 		new Setting(containerEl)
 			.setName(t("setting.serverUrl"))
 			.setDesc(t("setting.apiHostDesc"))
@@ -268,15 +306,16 @@ export class GinkgoBackupSettingTab extends PluginSettingTab {
 			.setName(t("setting.debounceDelay"))
 			.setDesc(t("setting.debounceDelayDesc"))
 			.setDisabled(!this.plugin.settings.stagingPushOnSave)
-			.addSlider((slider) =>
+			.addSlider((slider) => {
 				slider
 					.setLimits(5000, 120000, 5000)
 					.setValue(this.plugin.settings.autoBackupDebounceMs)
 					.onChange(async (value) => {
 						this.plugin.settings.autoBackupDebounceMs = value;
 						await this.plugin.saveSettings();
-					})
-			);
+					});
+				this.applySliderDisplay(slider, (v) => this.formatMilliseconds(v));
+			});
 
 		new Setting(containerEl)
 			.setName(t("setting.autoBackup"))
@@ -295,15 +334,16 @@ export class GinkgoBackupSettingTab extends PluginSettingTab {
 			.setName(t("setting.autoBackupInterval"))
 			.setDesc(t("setting.autoBackupIntervalDesc"))
 			.setDisabled(!this.plugin.settings.autoBackup)
-			.addSlider((slider) =>
+			.addSlider((slider) => {
 				slider
 					.setLimits(5, 1440, 5)
 					.setValue(this.plugin.settings.autoBackupIntervalMinutes)
 					.onChange(async (value) => {
 						this.plugin.settings.autoBackupIntervalMinutes = value;
 						await this.plugin.saveSettings();
-					})
-			);
+					});
+				this.applySliderDisplay(slider, (v) => this.formatMinutes(v));
+			});
 
 		new Setting(containerEl)
 			.setName(t("setting.watchExtensions"))
@@ -356,28 +396,30 @@ export class GinkgoBackupSettingTab extends PluginSettingTab {
 		new Setting(containerEl)
 			.setName(t("setting.refreshInterval"))
 			.setDesc(t("setting.refreshIntervalDesc2"))
-			.addSlider((slider) =>
+			.addSlider((slider) => {
 				slider
 					.setLimits(10, 300, 10)
 					.setValue(this.plugin.settings.refreshInterval)
 					.onChange(async (value) => {
 						this.plugin.settings.refreshInterval = value;
 						await this.plugin.saveSettings();
-					})
-			);
+					});
+				this.applySliderDisplay(slider, (v) => this.formatMilliseconds(v * 1000));
+			});
 
 		new Setting(containerEl)
 			.setName(t("setting.largeFileThreshold"))
 			.setDesc(t("setting.largeFileThresholdDesc"))
-			.addSlider((slider) =>
+			.addSlider((slider) => {
 				slider
 					.setLimits(1, 50, 1)
 					.setValue(Math.round(this.plugin.settings.largeFileThresholdBytes / 1024 / 1024))
 					.onChange(async (value) => {
 						this.plugin.settings.largeFileThresholdBytes = value * 1024 * 1024;
 						await this.plugin.saveSettings();
-					})
-			);
+					});
+				this.applySliderDisplay(slider, (v) => `${v} MB`);
+			});
 	}
 
 	private renderActionsSection(containerEl: HTMLElement) {

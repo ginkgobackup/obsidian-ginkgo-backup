@@ -230,6 +230,9 @@ export type I18nKey =
 	| "time.today"
 	| "time.yesterday"
 	| "time.weeksAgo"
+	| "time.seconds"
+	| "time.minutes"
+	| "time.hours"
 	| "error.unknown"
 	| "error.loadFailed"
 	| "error.pushFailed"
@@ -485,6 +488,9 @@ const translations: Record<Locale, Record<I18nKey, string>> = {
 		"time.today": "今天",
 		"time.yesterday": "昨天",
 		"time.weeksAgo": "{{count}}周前",
+		"time.seconds": "{{count}} 秒",
+		"time.minutes": "{{count}} 分",
+		"time.hours": "{{count}} 小时",
 		"error.unknown": "未知错误",
 		"error.loadFailed": "加载失败: {{message}}",
 		"error.pushFailed": "推送失败",
@@ -739,6 +745,9 @@ const translations: Record<Locale, Record<I18nKey, string>> = {
 		"time.today": "today",
 		"time.yesterday": "yesterday",
 		"time.weeksAgo": "{{count}} weeks ago",
+		"time.seconds": "{{count}}s",
+		"time.minutes": "{{count}}m",
+		"time.hours": "{{count}}h",
 		"error.unknown": "Unknown error",
 		"error.loadFailed": "Load failed: {{message}}",
 		"error.pushFailed": "Push failed",

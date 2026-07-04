@@ -1,4 +1,4 @@
-import { Notice, TFile, debounce, type EventRef } from "obsidian";
+import { Notice, TFile, debounce, type EventRef, type Debouncer } from "obsidian";
 import { GinkgoBackupClient } from "./api";
 import { encodeText, encodeBinary } from "./encoding";
 import { t } from "./i18n";
@@ -32,8 +32,8 @@ export class StagingManager {
 
 	pendingModifiedFiles: Set<string> = new Set();
 	private lastPushedHashes: Map<string, string> = new Map();
-	private debouncedSavePending?: () => void;
-	private debouncedStagingPush?: () => void;
+	private debouncedSavePending?: Debouncer<[], unknown>;
+	private debouncedStagingPush?: Debouncer<[], unknown>;
 	private modifyEventRef?: EventRef;
 	private autoBackupTimer?: number;
 	private onBackupVault: () => void;
@@ -67,6 +67,9 @@ export class StagingManager {
 		this.debouncedSavePending = debounce(() => this.savePendingCache(), 5000);
 		await this.loadHashCache();
 		await this.loadPendingCache();
+		// 必须在此初始化防抖推送与 modify 监听；否则仅在用户改设置时才会通过
+		// updateSettings() 间接触发，导致插件启动后即时推送完全不生效。
+		this.setupAutoBackup();
 	}
 
 	updateSettings(settings: GinkgoBackupSettings) {
@@ -102,6 +105,8 @@ export class StagingManager {
 			this.modifyEventRef = undefined;
 		}
 		this.stopAutoBackupTimer();
+		// 取消上一轮防抖定时器，避免调整防抖时间时旧定时器按旧延迟误触发推送。
+		this.debouncedStagingPush?.cancel();
 
 		this.debouncedStagingPush = debounce(
 			async () => {
