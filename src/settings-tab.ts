@@ -115,6 +115,8 @@ class RepoMultiSelectModal extends Modal {
 	}
 }
 
+const DOWNLOAD_URL = "https://ginkgobackup.com/#download";
+
 export class GinkgoBackupSettingTab extends PluginSettingTab {
 	plugin: GinkgoBackupPlugin;
 
@@ -126,6 +128,9 @@ export class GinkgoBackupSettingTab extends PluginSettingTab {
 	display(): void {
 		const { containerEl } = this;
 		containerEl.empty();
+
+		const missingEl = containerEl.createEl("div", { cls: "ginkgo-settings-missing-app" });
+		void this.renderMissingAppNotice(missingEl);
 
 		const bannerEl = containerEl.createEl("div", { cls: "ginkgo-settings-banner" });
 		const bannerLeft = bannerEl.createEl("div", { cls: "ginkgo-settings-banner-left" });
@@ -454,6 +459,25 @@ export class GinkgoBackupSettingTab extends PluginSettingTab {
 			const msg = err instanceof Error ? err.message : String(err);
 			new Notice(t("setting.loadReposFailed", { message: msg }));
 		}
+	}
+
+	private async renderMissingAppNotice(el: HTMLElement) {
+		el.empty();
+		el.hide();
+
+		try {
+			const connected = await this.plugin.client.isConnected();
+			if (connected) return;
+		} catch (err) {
+			this.plugin.logError("check desktop app presence failed", err);
+		}
+
+		el.show();
+		el.createEl("span", { cls: "ginkgo-settings-missing-label", text: t("setting.desktopAppNotFound") });
+		const actionEl = el.createEl("button", { cls: "ginkgo-settings-missing-action", text: t("setting.downloadEngine") });
+		actionEl.addEventListener("click", () => {
+			window.open(DOWNLOAD_URL, "_blank");
+		});
 	}
 
 	private async checkAndDisplayStatus(el: HTMLElement | null) {

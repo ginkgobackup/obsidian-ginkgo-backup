@@ -54,6 +54,42 @@
 	color: var(--text-muted, #999);
 }
 
+.ginkgo-settings-missing-app {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 12px;
+	padding: 14px 18px;
+	border-radius: 10px;
+	background: rgba(var(--text-error-rgb, 239 83 80), 0.12);
+	border: 1px solid rgba(var(--text-error-rgb, 239 83 80), 0.35);
+	margin-bottom: 20px;
+	color: var(--text-error, #ef5350);
+}
+
+.ginkgo-settings-missing-label {
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.ginkgo-settings-missing-action {
+	padding: 8px 16px;
+	border-radius: 6px;
+	border: none;
+	background: var(--text-error, #ef5350);
+	color: var(--text-on-accent, #fff);
+	cursor: pointer;
+	font-size: 13px;
+	font-weight: 600;
+	transition: opacity 0.15s;
+	white-space: nowrap;
+}
+
+.ginkgo-settings-missing-action:hover {
+	opacity: 0.9;
+}
+
 .ginkgo-settings-banner {
 	display: flex;
 	align-items: center;

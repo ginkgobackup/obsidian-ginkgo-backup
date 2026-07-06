@@ -86,6 +86,8 @@ export type I18nKey =
 	| "setting.statusConfigured"
 	| "setting.statusNotConfigured"
 	| "setting.statusError"
+	| "setting.desktopAppNotFound"
+	| "setting.downloadEngine"
 	| "setting.configureBackup"
 	| "setting.selectRepos"
 	| "setting.reposSelected"
@@ -340,6 +342,8 @@ const translations: Record<Locale, Record<I18nKey, string>> = {
 		"setting.statusConfigured": "已连接",
 		"setting.statusNotConfigured": "已连接 — 当前 Vault 未配置备份",
 		"setting.statusError": "未连接",
+		"setting.desktopAppNotFound": "状态：未检测到桌面应用。",
+		"setting.downloadEngine": "点击此处下载 Ginkgo Engine，开始备份",
 		"setting.configureBackup": "配置当前 Vault 的备份",
 		"setting.selectRepos": "选择备份仓库",
 		"setting.reposSelected": "已选择仓库 {{names}}",
@@ -593,6 +597,8 @@ const translations: Record<Locale, Record<I18nKey, string>> = {
 		"setting.statusConfigured": "Connected",
 		"setting.statusNotConfigured": "Connected — current vault is not configured for backup",
 		"setting.statusError": "Not connected",
+		"setting.desktopAppNotFound": "Status: Desktop App Not Found.",
+		"setting.downloadEngine": "Click here to download the Ginkgo Engine to start backing up",
 		"setting.configureBackup": "Configure backup for current vault",
 		"setting.selectRepos": "Select backup repositories",
 		"setting.reposSelected": "Selected repositories: {{names}}",
