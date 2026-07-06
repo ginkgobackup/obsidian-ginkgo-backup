@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.12] - 2026-07-07
+
+### Fixed
+- **README 组网图缺失**：0.5.11 引用的 `mesh-architecture.png` 文件不存在，导致 README 显示图片占位符。替换为矢量 SVG 组网架构图，支持任意分辨率缩放。
+
 ## [0.5.11] - 2026-07-07
 
 ### Added

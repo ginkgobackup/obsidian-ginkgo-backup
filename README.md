@@ -48,7 +48,7 @@ The plugin is a lightweight frontend; the actual backup engine (snapshot storage
 
 The engine can also link your devices directly over your local network — laptop, NAS, and desktop can back up to each other without routing through a cloud service.
 
-![Mesh backup architecture](./docs/screenshots/mesh-architecture.png)
+![Mesh backup architecture](./docs/screenshots/mesh-architecture.svg)
 
 ## Features
 
