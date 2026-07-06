@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.11] - 2026-07-07
+
+### Added
+- **设置页顶部未连接提示**：当插件无法连接到 Ginkgo Backup 桌面端时，在设置面板最上方显示红色提示条与下载按钮，引导用户安装桌面引擎。
+
+### Changed
+- **README 前置依赖声明**：在标题下方新增 `[!IMPORTANT]` 提示块，明确说明本插件是 vault 的 Sensor，必须配合 Ginkgo Desktop Engine 使用。
+- **README 架构图**：在「How it works」章节补充组网备份（Mesh）架构说明，放置组网图占位。
+
 ## [0.5.10] - 2026-07-04
 
 ### Removed

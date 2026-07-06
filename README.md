@@ -2,11 +2,15 @@
 
 > A time machine for your Obsidian vault — instant push, version diff, and one-click restore, powered by the [Ginkgo Backup](https://ginkgobackup.com) desktop engine.
 
+[![Website](https://img.shields.io/badge/Website-ginkgobackup.com-blue)](https://ginkgobackup.com)
+[![Obsidian](https://img.shields.io/badge/Obsidian-Community%20Plugin-purple)](https://community.obsidian.md/plugins/ginkgo-backup)
 [![License](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
-[![Obsidian](https://img.shields.io/badge/Obsidian-1.0%2B-7c3aed)](https://obsidian.md)
 [![Platform](https://img.shields.io/badge/platform-desktop-4a4a4a)](./manifest.json)
 
-> **Requires the [Ginkgo Backup](https://ginkgobackup.com/#download) desktop app** (Windows, free). This plugin is its Obsidian frontend — it does not back up on its own.
+> [!IMPORTANT]
+> **This plugin is the "Sensor" for your vault. To start backing up, you MUST also install the [Ginkgo Desktop Engine](https://ginkgobackup.com/#download).**
+>
+> This plugin watches your vault and sends changes to the engine. The engine handles compression, encryption, scheduling, and storage. Without it, the plugin cannot back up anything.
 
 ## Overview
 
@@ -26,7 +30,7 @@ Ginkgo Backup captures every save into a versioned timeline, so any previous sta
 
 ## Quick Start
 
-1. **Install the desktop app** — Download from [ginkgobackup.com](https://ginkgobackup.com/#download), launch it, and copy the API token from *Settings → API*.
+1. **Install the desktop engine first** — Download and run the [Ginkgo Backup desktop app](https://ginkgobackup.com/#download) (Windows). Launch it, then copy the API token from *Settings → API*.
 2. **Add & enable the plugin** — In Obsidian, open *Settings → Community plugins*, install this plugin, and enable it.
 3. **Connect & pick a vault** — The welcome guide walks you through pasting the token and testing the connection. Then run `Ginkgo: Configure source` to pick the repository for this vault. Done — your notes are now versioned.
 
@@ -41,6 +45,10 @@ Obsidian save → plugin → Ginkgo Backup desktop engine → local versioned st
 ```
 
 The plugin is a lightweight frontend; the actual backup engine (snapshot storage, deduplication, scheduling) runs as a standalone desktop app. This separation is intentional — your vault history stays **independent of Obsidian's lifecycle**. Backups keep running even if Obsidian is closed, the plugin is disabled, or you uninstall it later. Your history survives all of those.
+
+The engine can also link your devices directly over your local network — laptop, NAS, and desktop can back up to each other without routing through a cloud service.
+
+![Mesh backup architecture](./docs/screenshots/mesh-architecture.png)
 
 ## Features
 
