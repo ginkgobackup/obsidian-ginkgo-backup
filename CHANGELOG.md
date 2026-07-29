@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.13] - 2026-07-30
+
+### Fixed
+- **手动修改备份源 ID 后 UI 不刷新**：设置页「备份源」ID 文本框的 `onChange` 只更新了 `settings.sourceId` 与 `vaultSourceId`，未重新渲染面板，描述仍显示旧 ID（如「已配置（ID: 2）」）。同时 `vaultRepoPath`（用于文件历史定位）不会根据新源重新拉取，导致 vault 从 Dropbox（id2）迁移到 OneDrive（id15）后插件仍指向旧仓库路径。修复：保存设置后调用 `connectionManager.detectSourceId()` 重新拉取源信息更新 `vaultRepoPath`，并调用 `this.display()` 重新渲染面板。
+
 ## [0.5.12] - 2026-07-07
 
 ### Fixed

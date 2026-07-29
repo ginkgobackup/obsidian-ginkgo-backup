@@ -265,18 +265,21 @@ export class GinkgoBackupSettingTab extends PluginSettingTab {
 				})
 			)
 			.addText((text) =>
-				text
-					.setPlaceholder("ID")
-					.setValue(String(this.plugin.settings.sourceId))
-					.onChange(async (value) => {
-						const id = parseInt(value, 10);
-						if (!isNaN(id) && id >= 0) {
-							this.plugin.settings.sourceId = id;
-							this.plugin.vaultSourceId = id;
-							await this.plugin.saveSettings();
-						}
-					})
-			);
+			text
+				.setPlaceholder("ID")
+				.setValue(String(this.plugin.settings.sourceId))
+				.onChange(async (value) => {
+					const id = parseInt(value, 10);
+					if (!isNaN(id) && id >= 0) {
+						this.plugin.settings.sourceId = id;
+						this.plugin.vaultSourceId = id;
+						await this.plugin.saveSettings();
+						// 重新检测源信息以更新 vaultRepoPath，并刷新 UI 显示新 ID
+						await this.plugin.connectionManager.detectSourceId();
+						this.display();
+					}
+				})
+		);
 	}
 
 	private renderAutoBackupSection(containerEl: HTMLElement) {
