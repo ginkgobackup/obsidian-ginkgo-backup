@@ -1,4 +1,4 @@
-import { App, Modal, Notice, PluginSettingTab, Setting, type SliderComponent } from "obsidian";
+import { App, Modal, Notice, PluginSettingTab, Setting, debounce, type SliderComponent } from "obsidian";
 import GinkgoBackupPlugin from "./main";
 import { t, setStoredLocale, setActiveLocale } from "./i18n";
 import type { Repository } from "./types";
@@ -119,6 +119,21 @@ const DOWNLOAD_URL = "https://ginkgobackup.com/#download";
 
 export class GinkgoBackupSettingTab extends PluginSettingTab {
 	plugin: GinkgoBackupPlugin;
+
+	// sourceId 手动输入防抖：ID 输入框每个字符都会触发 onChange，若不防抖，
+	// detectSourceId() + display() 会以按键频率发起请求并整页重渲染。
+	private applySourceIdChange = debounce((value: string) => {
+		const id = parseInt(value, 10);
+		if (isNaN(id) || id < 0) return;
+		void (async () => {
+			this.plugin.settings.sourceId = id;
+			this.plugin.vaultSourceId = id;
+			await this.plugin.saveSettings();
+			// 重新检测源信息以更新 vaultRepoPath，并刷新 UI 显示新 ID
+			await this.plugin.connectionManager.detectSourceId();
+			this.display();
+		})();
+	}, 300);
 
 	constructor(app: App, plugin: GinkgoBackupPlugin) {
 		super(app, plugin);
@@ -265,21 +280,13 @@ export class GinkgoBackupSettingTab extends PluginSettingTab {
 				})
 			)
 			.addText((text) =>
-			text
-				.setPlaceholder("ID")
-				.setValue(String(this.plugin.settings.sourceId))
-				.onChange(async (value) => {
-					const id = parseInt(value, 10);
-					if (!isNaN(id) && id >= 0) {
-						this.plugin.settings.sourceId = id;
-						this.plugin.vaultSourceId = id;
-						await this.plugin.saveSettings();
-						// 重新检测源信息以更新 vaultRepoPath，并刷新 UI 显示新 ID
-						await this.plugin.connectionManager.detectSourceId();
-						this.display();
-					}
-				})
-		);
+				text
+					.setPlaceholder("ID")
+					.setValue(String(this.plugin.settings.sourceId))
+					.onChange((value) => {
+						this.applySourceIdChange(value);
+					})
+			);
 	}
 
 	private renderAutoBackupSection(containerEl: HTMLElement) {
@@ -400,12 +407,12 @@ export class GinkgoBackupSettingTab extends PluginSettingTab {
 				button.setButtonText(t("setting.testConnection")).onClick(async () => {
 					button.setDisabled(true);
 					try {
-					const health = await this.plugin.client.health();
-					new Notice(t("status.connected") + ` (v${health.version})`);
-				} catch (err) {
-					this.plugin.logError("test connection failed", err);
-					new Notice(t("error.getStatusFailed"));
-				}
+						const health = await this.plugin.client.health();
+						new Notice(t("status.connected") + ` (v${health.version})`);
+					} catch (err) {
+						this.plugin.logError("test connection failed", err);
+						new Notice(t("error.getStatusFailed"));
+					}
 					button.setDisabled(false);
 				})
 			);

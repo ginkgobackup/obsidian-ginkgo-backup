@@ -10,6 +10,15 @@ export type BackupProgress = import("./types").BackupProgress;
 const AUTH_RETRY_BACKOFF_MS = 60_000;
 // 其他错误（网络抖动等）维持快速重试。
 const RETRY_INTERVAL_MS = 10_000;
+// 进度轮询基础间隔与失败退避阶梯：前 3 次失败维持 3s 快速重试，
+// 之后 10s、30s 封顶（指数退避），成功一次即归零。
+const PROGRESS_POLL_INTERVAL_MS = 3_000;
+const PROGRESS_BACKOFF_10S_MS = 10_000;
+const PROGRESS_BACKOFF_30S_MS = 30_000;
+// 连续失败到该次数后彻底停止进度轮询（3×3s + 1×10s + 3×30s ≈ 112 秒
+// 仍不可达），交由 refreshStatus（每 60s）兜底恢复状态栏；备份完成的
+// Notice 由下次用户主动触发备份时恢复。
+const PROGRESS_MAX_FAILURES = 8;
 
 export class ConnectionManager {
 	client: GinkgoBackupClient;
@@ -24,6 +33,9 @@ export class ConnectionManager {
 	// 鉴权失败退避状态：为 true 时重试间隔升至 AUTH_RETRY_BACKOFF_MS，
 	// 且完整错误只记录一次，避免 401 时无限 10s 重试刷日志。
 	private authFailure = false;
+
+	// 进度轮询连续失败计数（成功归零），用于指数退避与最终停止。
+	private progressFailures = 0;
 
 	private refreshTimer?: number;
 	private progressTimer?: number;
@@ -103,12 +115,16 @@ export class ConnectionManager {
 			this.consecutiveFailures = 0;
 			this.authFailure = false;
 
+			const progressArr = await this.client.getProgress();
+			const progress = Array.isArray(progressArr) ? progressArr[0] : progressArr;
+
+			// 重连补推必须在 getProgress（鉴权端点）成功之后触发：
+			// health 是公开端点，Token 无效时 connected 也会翻转，若在
+			// getProgress 之前触发，pending 推送会每 60s 401 一次并弹
+			// 失败 Notice。getProgress 成功说明鉴权真正可用。
 			if (wasDisconnected && this.onReconnected) {
 				this.onReconnected();
 			}
-
-			const progressArr = await this.client.getProgress();
-			const progress = Array.isArray(progressArr) ? progressArr[0] : progressArr;
 
 			if (progress && progress.phase && progress.phase !== "complete" && progress.phase !== "error" && progress.phase !== "cancelled") {
 				const pct = progress.total_files > 0
@@ -228,14 +244,17 @@ export class ConnectionManager {
 	startProgressPolling() {
 		if (this.progressTimer) window.clearTimeout(this.progressTimer);
 		this.progressTimer = undefined;
+		// 新一轮备份会话：重置失败计数，从基础间隔开始轮询。
+		this.progressFailures = 0;
 		this.pollProgress();
 	}
 
-	private pollProgress() {
+	private pollProgress(delayMs: number = PROGRESS_POLL_INTERVAL_MS) {
 		this.progressTimer = window.setTimeout(() => {
 			void (async () => {
 				try {
 					const progress = await this.client.getProgress(this.vaultSourceId) as BackupProgress;
+					this.progressFailures = 0;
 					if (!progress || progress.phase === "complete" || progress.phase === "error" || progress.phase === "cancelled") {
 						this.progressTimer = undefined;
 
@@ -258,10 +277,24 @@ export class ConnectionManager {
 					this.pollProgress();
 				} catch (err) {
 					logError("progress polling failed", err);
-					this.pollProgress();
+					this.progressFailures++;
+					if (this.progressFailures >= PROGRESS_MAX_FAILURES) {
+						// 长时间不可达（约 2.5 分钟退避后仍失败）：停止本会话的
+						// 进度轮询，交由 refreshStatus 兜底刷新状态栏，避免
+						// 无限后台重试。用户再次触发备份时会重启轮询。
+						this.progressTimer = undefined;
+						return;
+					}
+					// 前 3 次失败维持 3s 快速重试，之后 10s、30s 封顶指数退避。
+					const backoff = this.progressFailures <= 3
+						? PROGRESS_POLL_INTERVAL_MS
+						: this.progressFailures === 4
+							? PROGRESS_BACKOFF_10S_MS
+							: PROGRESS_BACKOFF_30S_MS;
+					this.pollProgress(backoff);
 				}
 			})();
-		}, 3000);
+		}, delayMs);
 	}
 
 	stopProgressPolling() {

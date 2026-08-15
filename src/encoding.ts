@@ -5,7 +5,9 @@
  * argument limits.
  */
 
-import { BASE64_CHUNK_SIZE } from "./utils";
+// 显式 .ts 后缀：Node --experimental-strip-types 的 ESM 解析不支持无扩展名
+// import（esbuild 打包同样兼容），使本文件可被 node:test 直接加载。
+import { BASE64_CHUNK_SIZE } from "./utils.ts";
 
 function uint8ToBase64(bytes: Uint8Array): string {
 	let binary = "";

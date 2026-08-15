@@ -2,15 +2,9 @@ import { App, ItemView, WorkspaceLeaf, Modal, setIcon } from "obsidian";
 import GinkgoBackupPlugin from "./main";
 import { t } from "./i18n";
 import { tsToDate, formatBytes } from "./utils";
-import type { Snapshot, DirectoryEntry } from "./types";
+import type { Snapshot, DirectoryPage } from "./types";
 
 export const TIMELINE_VIEW_TYPE = "ginkgo-backup-timeline";
-
-interface DirectoryPage {
-	entries: DirectoryEntry[];
-	total: number;
-	has_more: boolean;
-}
 
 // 把 Date 格式化为 YYYY-MM-DD（本地时区），用作日历单元格的 key。
 function formatDateKey(d: Date): string {
@@ -28,6 +22,9 @@ export class FileHistoryView extends ItemView {
 	selectedDate: string = formatDateKey(new Date());
 	// 日历当前显示的月份（指向该月 1 号）
 	calendarMonth: Date = new Date();
+	// 加载序号守卫：onOpen 可能在慢网络下被重复触发（刷新按钮/重新打开），
+	// 旧一轮 await 返回后不得再渲染，否则会出现两份日历+日列表。
+	private loadSeq = 0;
 
 	constructor(leaf: WorkspaceLeaf, plugin: GinkgoBackupPlugin) {
 		super(leaf);
@@ -47,6 +44,7 @@ export class FileHistoryView extends ItemView {
 	}
 
 	async onOpen() {
+		const seq = ++this.loadSeq;
 		const container = this.contentEl;
 		container.empty();
 		container.addClass("ginkgo-timeline-container");
@@ -63,6 +61,7 @@ export class FileHistoryView extends ItemView {
 
 		try {
 			const result = await this.plugin.client.getSnapshots(this.plugin.vaultSourceId, 500);
+			if (seq !== this.loadSeq) return; // 已有更新一轮加载，丢弃本次结果
 			this.allSnapshots = result.items;
 			loadingEl.remove();
 
@@ -82,6 +81,7 @@ export class FileHistoryView extends ItemView {
 			this.renderCalendar(container);
 			this.renderDayList(container);
 		} catch (err) {
+			if (seq !== this.loadSeq) return; // 过期请求的错误不覆盖新一轮 UI
 			loadingEl.remove();
 			const msg = err instanceof Error ? err.message : String(err);
 			container.createEl("p", { text: t("timeline.loadFailed", { message: msg }), cls: "ginkgo-error" });

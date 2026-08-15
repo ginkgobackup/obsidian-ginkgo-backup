@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.15] - 2026-08-15
+
+### Fixed
+- **时间线视图重入竞态**：慢网络下重复触发 `onOpen`（刷新按钮/重新打开视图）会渲染两份日历与日列表。引入加载序号守卫（`loadSeq`），旧一轮 `await` 返回后不再渲染，过期请求的错误也不覆盖新一轮 UI。
+- **401 退避期间 Notice 周期弹窗**：health 是公开端点，Token 无效时 `connected` 每 60s 翻转一次并触发 `onReconnected` 推送 pending，失败 Notice 周期性弹出。现在重连补推改在 `getProgress`（鉴权端点）成功之后触发，鉴权未恢复时静默退避，恢复后正常补推。
+- **进度轮询无限 3s 重试**：备份进度轮询出错后无限快速重试。改为连续失败计数 + 指数退避（前 3 次 3s → 10s → 30s 封顶，成功归零），约 112 秒仍不可达则停止本会话轮询，交由状态刷新（60s）兜底。
+- **API 错误消息硬编码中文**：`GinkgoApiError.userMessage` 直接返回中文文案，英文用户看到中文错误。错误码（`GinkgoErrorType`）由错误对象携带，文案映射移到调用侧（`ui-utils.ts`）走 i18n `t()`，新增 `error.network` / `error.auth` 等 6 组中英文 key。
+- **版本对比 B 侧标签错误**：文件历史「与当前内容对比」的 B 侧（当前内容）标签误用「旧版本」。新增 `modal.diffCurrentVersion`（当前版本 / Current version）替换。
+- **首见文件漏即时推送**：hash 缓存无基线的文件首次编辑被记为"未变更"不入 pending，最坏要等最长 1 小时的兜底全量备份。现在首见文件视为已变更（入 pending 并记录基线）。
+- **取消备份在未配置备份源时报 400**：`cancelBackup` 未配置 sourceId 时直接 Notice 提示，不再发出必失败请求。
+- **设置页备份源 ID 输入逐字符触发请求**：ID 文本框每次按键都触发 `detectSourceId()` + 整页重渲染，加 300ms 防抖（Obsidian `debounce`）。
+
+### Changed
+- **网络错误分类正则提取为纯函数**：`classifyNetworkError(message)` 移入 `utils.ts`，供 `api.ts` 与单元测试共用；仅明确连接层错误码（ECONNREFUSED / ENOTFOUND / timeout 等）判为"无法连接"，服务端错误消息（如 "failed to connect to database"）不误判，大小写不敏感。
+- **补核心单测**：新增 `tests/encoding.test.ts`（中文/emoji/二进制/base64 分块边界 round-trip），`classifyNetworkError` 三类用例追加至 `tests/utils.test.ts`。
+- **清理死代码与残留 i18n key**：时间线视图重复定义的 `DirectoryPage` 接口改为从 `types.ts` 导入；删除零使用的中英文 key（`command.pushPending` / `menu.pushPending` / `btn.pushPending` / `notice.pendingPushed` / `notice.pendingFailed` / `notice.pendingRestored`）；修正设置页缩进错乱。
+
+## [0.5.14] - 2026-08-15
+
+### Fixed
+- **卸载竞态与清理**：`onunload` 同步停止状态刷新/进度轮询并拆除文件监听，pending 数据异步落地，快速卸载时不再丢失或重复执行。
+- **API 错误窄化**：`getSourceById` 仅把 404 视为"源不存在"，网络/鉴权/服务端错误原样上抛，避免调用方误判源已删除而重复创建。
+- **空 body 契约**：2xx 响应要求有 JSON body，空 body / 非 JSON body 显式抛错而非静默返回 undefined；确可返回空 body 的端点通过 `allowEmpty` 豁免。
+- **401 退避**：鉴权失败（401）时重试间隔升至 60s，完整错误只记录一次，避免无限 10s 重试刷日志。
+- **网络错误分类收窄**：仅匹配明确的连接层错误码/模式，宽泛的 "fetch"/"connect" 关键词不再把服务端错误（如 "failed to connect to database"）误判为"客户端未运行"。
+
 ## [0.5.13] - 2026-07-30
 
 ### Fixed

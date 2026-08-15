@@ -4,7 +4,6 @@ export type I18nKey =
 	| "plugin.name"
 	| "command.backupNow"
 	| "command.openTimeline"
-	| "command.pushPending"
 	| "command.pushCurrentFile"
 	| "command.checkStatus"
 	| "command.setupSource"
@@ -30,9 +29,6 @@ export type I18nKey =
 	| "notice.backupCancelled"
 	| "notice.cancelNoBackup"
 	| "notice.cancelRequested"
-	| "notice.pendingPushed"
-	| "notice.pendingFailed"
-	| "notice.pendingRestored"
 	| "notice.autoBackupPaused"
 	| "notice.largeFileSkipped"
 	| "status.never"
@@ -53,7 +49,6 @@ export type I18nKey =
 	| "status.state"
 	| "status.notice"
 	| "menu.backupNow"
-	| "menu.pushPending"
 	| "menu.pushCurrentFile"
 	| "menu.openTimeline"
 	| "menu.cancelBackup"
@@ -126,7 +121,6 @@ export type I18nKey =
 	| "setting.largeFileThresholdDesc"
 	| "btn.save"
 	| "btn.backupNow"
-	| "btn.pushPending"
 	| "btn.selectRepos"
 	| "btn.compare"
 	| "btn.restore"
@@ -142,6 +136,7 @@ export type I18nKey =
 	| "modal.diffTitle"
 	| "modal.diffOldVersion"
 	| "modal.diffNewVersion"
+	| "modal.diffCurrentVersion"
 	| "modal.diffEmpty"
 	| "modal.diffSummary"
 	| "diff.unavailableOld"
@@ -232,6 +227,12 @@ export type I18nKey =
 	| "time.minutes"
 	| "time.hours"
 	| "error.unknown"
+	| "error.network"
+	| "error.auth"
+	| "error.notFound"
+	| "error.rateLimited"
+	| "error.badRequest"
+	| "error.server"
 	| "error.loadFailed"
 	| "error.pushFailed"
 	| "error.backupFailed"
@@ -260,7 +261,6 @@ const translations: Record<Locale, Record<I18nKey, string>> = {
 		"plugin.name": "Ginkgo Backup",
 		"command.backupNow": "立即备份",
 		"command.openTimeline": "打开备份时间线",
-		"command.pushPending": "推送待备份文件",
 		"command.pushCurrentFile": "推送当前文件变更",
 		"command.checkStatus": "检查备份状态",
 		"command.setupSource": "配置备份源",
@@ -286,9 +286,6 @@ const translations: Record<Locale, Record<I18nKey, string>> = {
 		"notice.backupCancelled": "Ginkgo: 备份已取消",
 		"notice.cancelNoBackup": "Ginkgo: 当前没有运行中的备份",
 		"notice.cancelRequested": "Ginkgo: 已请求取消备份",
-		"notice.pendingPushed": "Ginkgo: 已推送 {{count}} 个待备份文件",
-		"notice.pendingFailed": "Ginkgo: 待备份推送失败 — {{message}}",
-		"notice.pendingRestored": "Ginkgo: 恢复 {{count}} 个待推送文件",
 		"notice.autoBackupPaused": "Ginkgo: 未连接，自动备份已暂停",
 		"notice.largeFileSkipped": "Ginkgo: {{name}} 超过 {{size}}，跳过即时推送，将由全量备份处理",
 		"status.never": "从未",
@@ -309,7 +306,6 @@ const translations: Record<Locale, Record<I18nKey, string>> = {
 		"status.state": "状态: {{state}}",
 		"status.notice": "Ginkgo 状态\n{{lines}}",
 		"menu.backupNow": "立即备份",
-		"menu.pushPending": "推送待备份文件",
 		"menu.pushCurrentFile": "推送当前文件",
 		"menu.openTimeline": "查看时间线",
 		"menu.cancelBackup": "取消备份",
@@ -382,7 +378,6 @@ const translations: Record<Locale, Record<I18nKey, string>> = {
 		"setting.largeFileThresholdDesc": "超过此大小的文件不执行即时推送，避免卡顿，由全量备份处理",
 		"btn.save": "保存",
 		"btn.backupNow": "立即备份",
-		"btn.pushPending": "推送待备份",
 		"btn.selectRepos": "选择仓库",
 		"btn.compare": "对比",
 		"btn.restore": "恢复",
@@ -398,6 +393,7 @@ const translations: Record<Locale, Record<I18nKey, string>> = {
 		"modal.diffTitle": "文件对比: {{path}}",
 		"modal.diffOldVersion": "旧版本",
 		"modal.diffNewVersion": "新版本",
+		"modal.diffCurrentVersion": "当前版本",
 		"modal.diffEmpty": "无内容可对比",
 		"modal.diffSummary": "差异类型: {{type}} | 大小变化: {{delta}} 字节",
 		"diff.unavailableOld": "(无法获取旧版本内容)",
@@ -488,6 +484,12 @@ const translations: Record<Locale, Record<I18nKey, string>> = {
 		"time.minutes": "{{count}} 分",
 		"time.hours": "{{count}} 小时",
 		"error.unknown": "未知错误",
+		"error.network": "Ginkgo Backup 未运行，请确保应用已启动",
+		"error.auth": "API Token 无效，请在设置中检查 Token",
+		"error.notFound": "备份源未找到，请重新配置",
+		"error.rateLimited": "请求过于频繁，请稍后再试",
+		"error.badRequest": "请求错误: {{message}}",
+		"error.server": "服务器错误: {{message}}",
 		"error.loadFailed": "加载失败: {{message}}",
 		"error.pushFailed": "推送失败",
 		"error.backupFailed": "备份失败",
@@ -515,7 +517,6 @@ const translations: Record<Locale, Record<I18nKey, string>> = {
 		"plugin.name": "Ginkgo Backup",
 		"command.backupNow": "Backup now",
 		"command.openTimeline": "Open backup timeline",
-		"command.pushPending": "Push pending files",
 		"command.pushCurrentFile": "Push current file changes",
 		"command.checkStatus": "Check backup status",
 		"command.setupSource": "Configure backup source",
@@ -541,9 +542,6 @@ const translations: Record<Locale, Record<I18nKey, string>> = {
 		"notice.backupCancelled": "Ginkgo: backup cancelled",
 		"notice.cancelNoBackup": "Ginkgo: no backup is currently running",
 		"notice.cancelRequested": "Ginkgo: backup cancel requested",
-		"notice.pendingPushed": "Ginkgo: pushed {{count}} pending file(s)",
-		"notice.pendingFailed": "Ginkgo: pending push failed — {{message}}",
-		"notice.pendingRestored": "Ginkgo: restored {{count}} pending file(s)",
 		"notice.autoBackupPaused": "Ginkgo: disconnected, auto backup paused",
 		"notice.largeFileSkipped": "Ginkgo: {{name}} exceeds {{size}}, skipped instant push; will be handled by full backup",
 		"status.never": "never",
@@ -564,7 +562,6 @@ const translations: Record<Locale, Record<I18nKey, string>> = {
 		"status.state": "State: {{state}}",
 		"status.notice": "Ginkgo Status\n{{lines}}",
 		"menu.backupNow": "Backup now",
-		"menu.pushPending": "Push pending files",
 		"menu.pushCurrentFile": "Push current file",
 		"menu.openTimeline": "Open timeline",
 		"menu.cancelBackup": "Cancel backup",
@@ -637,7 +634,6 @@ const translations: Record<Locale, Record<I18nKey, string>> = {
 		"setting.largeFileThresholdDesc": "Files larger than this are not pushed instantly to avoid lag; they are handled by full backup",
 		"btn.save": "Save",
 		"btn.backupNow": "Backup now",
-		"btn.pushPending": "Push pending",
 		"btn.selectRepos": "Select repos",
 		"btn.compare": "Compare",
 		"btn.restore": "Restore",
@@ -653,6 +649,7 @@ const translations: Record<Locale, Record<I18nKey, string>> = {
 		"modal.diffTitle": "File diff: {{path}}",
 		"modal.diffOldVersion": "Old version",
 		"modal.diffNewVersion": "New version",
+		"modal.diffCurrentVersion": "Current version",
 		"modal.diffEmpty": "No content to compare",
 		"modal.diffSummary": "Diff type: {{type}} | Size delta: {{delta}} bytes",
 		"diff.unavailableOld": "(Unable to load old version)",
@@ -743,6 +740,12 @@ const translations: Record<Locale, Record<I18nKey, string>> = {
 		"time.minutes": "{{count}}m",
 		"time.hours": "{{count}}h",
 		"error.unknown": "Unknown error",
+		"error.network": "Ginkgo Backup is not running. Make sure the desktop app is started",
+		"error.auth": "Invalid API token. Please check the token in settings",
+		"error.notFound": "Backup source not found. Please reconfigure",
+		"error.rateLimited": "Too many requests. Please try again later",
+		"error.badRequest": "Bad request: {{message}}",
+		"error.server": "Server error: {{message}}",
 		"error.loadFailed": "Load failed: {{message}}",
 		"error.pushFailed": "Push failed",
 		"error.backupFailed": "Backup failed",

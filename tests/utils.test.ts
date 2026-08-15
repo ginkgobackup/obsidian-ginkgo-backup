@@ -13,6 +13,7 @@ import {
 	isPrivateLanHost,
 	defaultSchemeForHost,
 	safeParseJson,
+	classifyNetworkError,
 	NS_THRESHOLD,
 	US_THRESHOLD,
 } from "../src/utils.ts";
@@ -179,4 +180,35 @@ test("safeParseJson: 空输入与非字符串返回 null", () => {
 	assert.equal(safeParseJson(undefined), null);
 	assert.equal(safeParseJson(123), null);
 	assert.equal(safeParseJson({}), null);
+});
+
+// classifyNetworkError：仅明确的连接层错误码/短语才判为"无法连接"
+test("classifyNetworkError: 确定的连接层错误模式命中", () => {
+	assert.equal(classifyNetworkError("net::ERR_CONNECTION_REFUSED at https://127.0.0.1:9275/"), true);
+	assert.equal(classifyNetworkError("connect ECONNREFUSED 127.0.0.1:9275"), true);
+	assert.equal(classifyNetworkError("getaddrinfo ENOTFOUND ginkgo.example.com"), true);
+	assert.equal(classifyNetworkError("net::ERR_NAME_NOT_RESOLVED"), true);
+	assert.equal(classifyNetworkError("request ETIMEDOUT"), true);
+	assert.equal(classifyNetworkError("read ECONNRESET"), true);
+	assert.equal(classifyNetworkError("net::ERR_CONNECTION_CLOSED"), true);
+	assert.equal(classifyNetworkError("connect ENETUNREACH 10.0.0.5:9275"), true);
+	assert.equal(classifyNetworkError("fetch failed: request timed out"), true);
+	assert.equal(classifyNetworkError("Request Timeout"), true);
+});
+
+test("classifyNetworkError: 服务端错误消息不误判为连接失败", () => {
+	// 应用在运行、数据库连接挂了——不是"客户端未运行"
+	assert.equal(classifyNetworkError("failed to connect to database"), false);
+	// 无 ECONNREFUSED / net:: 前缀的纯文本不算确定信号
+	assert.equal(classifyNetworkError("connection refused by upstream"), false);
+	assert.equal(classifyNetworkError("internal server error"), false);
+	assert.equal(classifyNetworkError("sql: no rows in result set"), false);
+	assert.equal(classifyNetworkError("bad gateway"), false);
+});
+
+test("classifyNetworkError: 大小写不敏感", () => {
+	assert.equal(classifyNetworkError("CONNECT ECONNREFUSED 127.0.0.1"), true);
+	assert.equal(classifyNetworkError("net::err_connection_refused"), true);
+	assert.equal(classifyNetworkError("Request TIMED OUT"), true);
+	assert.equal(classifyNetworkError("EtImEdOuT"), true);
 });

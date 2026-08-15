@@ -206,23 +206,4 @@ export class GinkgoApiError extends Error {
 		this.statusCode = statusCode;
 		this.code = code;
 	}
-
-	get userMessage(): string {
-		switch (this.type) {
-			case GinkgoErrorType.NETWORK:
-				return "Ginkgo Backup 未运行，请确保应用已启动";
-			case GinkgoErrorType.AUTH:
-				return "API Token 无效，请在设置中检查 Token";
-			case GinkgoErrorType.NOT_FOUND:
-				return "备份源未找到，请重新配置";
-			case GinkgoErrorType.RATE_LIMITED:
-				return "请求过于频繁，请稍后再试";
-			case GinkgoErrorType.BAD_REQUEST:
-				return `请求错误: ${this.message}`;
-			case GinkgoErrorType.SERVER:
-				return `服务器错误: ${this.message}`;
-			default:
-				return this.message;
-		}
-	}
 }

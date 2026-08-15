@@ -11,6 +11,8 @@
 		"noImplicitReturns": true,
 		"noFallthroughCasesInSwitch": true,
 		"moduleResolution": "node",
+		"allowImportingTsExtensions": true,
+		"noEmit": true,
 		"importHelpers": true,
 		"isolatedModules": true,
 		"lib": ["DOM", "ES2018"]

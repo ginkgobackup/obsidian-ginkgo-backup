@@ -7,7 +7,7 @@
 		"dev": "node esbuild.config.mjs",
 		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
 		"lint": "tsc -noEmit -skipLibCheck",
-		"test": "node --test --experimental-strip-types tests/utils.test.ts"
+		"test": "node --test --experimental-strip-types tests/utils.test.ts tests/encoding.test.ts"
 	},
 	"keywords": [
 		"obsidian",

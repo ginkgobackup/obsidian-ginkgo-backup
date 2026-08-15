@@ -332,7 +332,8 @@ export class FileHistoryModal extends Modal {
 				this.diffEl.createEl("div", { cls: "ginkgo-error", text: t("history.contentFailed", { message: resp.error }) });
 				return;
 			}
-			this.renderDiff(this.diffEl, versionContent, this.currentContent, this.formatTime(version.first_seen), t("modal.diffOldVersion"));
+			// B 侧是当前工作区内容，不是"旧版本"——用当前版本标签
+			this.renderDiff(this.diffEl, versionContent, this.currentContent, this.formatTime(version.first_seen), t("modal.diffCurrentVersion"));
 		} catch (err) {
 			this.diffEl.empty();
 			const msg = err instanceof Error ? err.message : String(err);

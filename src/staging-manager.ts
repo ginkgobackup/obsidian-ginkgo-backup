@@ -158,8 +158,11 @@ export class StagingManager {
 			const hash = await this.contentHash(content);
 			const lastHash = this.lastPushedHashes.get(file.path);
 			if (!lastHash) {
+				// 首见文件（缓存丢失或从未即时推送过）：视为已变更。
+				// 否则首次编辑不入 pending，最坏要等最长 1 小时的兜底
+				// 全量备份才被收走。同时记录基线，后续编辑正常比对。
 				this.lastPushedHashes.set(file.path, hash);
-				return false;
+				return true;
 			}
 			if (hash === lastHash) return false;
 			this.lastPushedHashes.set(file.path, hash);

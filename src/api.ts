@@ -15,7 +15,7 @@ import {
 	GinkgoApiError,
 	GinkgoErrorType,
 } from "./types";
-import { defaultSchemeForHost, safeParseJson } from "./utils";
+import { defaultSchemeForHost, safeParseJson, classifyNetworkError } from "./utils";
 
 export class GinkgoBackupClient {
 	private baseURL: string;
@@ -69,14 +69,13 @@ export class GinkgoBackupClient {
 			resp = await requestUrl(opts);
 		} catch (err) {
 			const msg = err instanceof Error ? err.message : String(err);
-			// 仅匹配明确的连接层错误码/模式。宽泛的 "fetch"/"connect" 关键词
-			// 会把服务端错误消息（如 "failed to connect to database"）误判为
-			// "客户端未运行"。requestUrl 网络层失败抛出的错误无结构化
-			// status 字段可用（status===0 的情形由下方 resp.status 分支处理），
-			// 因此只能基于消息判定。
-			const connectionPatterns =
-				/net::ERR_CONNECTION_REFUSED|ECONNREFUSED|ENOTFOUND|net::ERR_NAME_NOT_RESOLVED|ETIMEDOUT|ECONNRESET|net::ERR_CONNECTION_RESET|net::ERR_CONNECTION_CLOSED|ENETUNREACH|EHOSTUNREACH|net::ERR_ADDRESS_UNREACHABLE|timed?\s*out|timeout/i;
-			if (connectionPatterns.test(msg)) {
+			// 仅匹配明确的连接层错误码/模式（classifyNetworkError，见 utils）。
+			// 宽泛的 "fetch"/"connect" 关键词会把服务端错误消息（如
+			// "failed to connect to database"）误判为"客户端未运行"。
+			// requestUrl 网络层失败抛出的错误无结构化 status 字段可用
+			// （status===0 的情形由下方 resp.status 分支处理），只能基于
+			// 消息判定。
+			if (classifyNetworkError(msg)) {
 				throw new GinkgoApiError(GinkgoErrorType.NETWORK, "Cannot connect to Ginkgo Backup");
 			}
 			throw new GinkgoApiError(GinkgoErrorType.NETWORK, msg);

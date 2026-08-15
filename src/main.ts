@@ -287,6 +287,12 @@ export default class GinkgoBackupPlugin extends Plugin {
 	}
 
 	private async cancelBackup() {
+		// 未配置备份源时不发请求：cancelBackup(0) 会退化为无 source_id 的
+		// /backup/cancel，服务端对空 body 返回 400，用户只会看到错误 Notice。
+		if (this.connectionManager.vaultSourceId === 0) {
+			new Notice(t("notice.sourceNotConfigured"));
+			return;
+		}
 		try {
 			await this.client.cancelBackup(this.connectionManager.vaultSourceId);
 			new Notice(t("notice.backupCancelled"));

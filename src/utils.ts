@@ -137,3 +137,18 @@ export function safeParseJson(text: unknown): unknown {
 		return null;
 	}
 }
+
+// 明确的连接层失败特征（错误码/短语），大小写不敏感。
+// 列表刻意保持收紧：宽泛的 "fetch"/"connect" 关键词会把服务端错误消息
+// （如 "failed to connect to database"）误判为"客户端未运行"。
+const CONNECTION_ERROR_PATTERN =
+	/net::ERR_CONNECTION_REFUSED|ECONNREFUSED|ENOTFOUND|net::ERR_NAME_NOT_RESOLVED|ETIMEDOUT|ECONNRESET|net::ERR_CONNECTION_RESET|net::ERR_CONNECTION_CLOSED|ENETUNREACH|EHOSTUNREACH|net::ERR_ADDRESS_UNREACHABLE|timed?\s*out|timeout/i;
+
+/**
+ * 判定错误消息是否来自明确的连接层失败（拒绝连接 / DNS / 超时等）。
+ * requestUrl 网络层失败抛出的错误无结构化 status 字段可用，只能基于
+ * 消息文本判定；命中返回 true（可归类为 NETWORK "无法连接"）。
+ */
+export function classifyNetworkError(message: string): boolean {
+	return CONNECTION_ERROR_PATTERN.test(message);
+}
