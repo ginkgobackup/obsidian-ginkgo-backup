@@ -95,6 +95,15 @@ export class StagingManager {
 			this.app.vault.offref(this.modifyEventRef);
 			this.modifyEventRef = undefined;
 		}
+		// 设置更新（含保存任意设置项）都会走到这里重建防抖推送。若此刻仍有
+		// 待推送文件，先立即冲刷一次：直接 cancel 会把已调度的推送静默丢弃，
+		// 该批修改只能等下次编辑或最长 1 小时的全量备份兜底。冲刷在集合清空
+		// 后进行，旧定时器即便随后触发也会因空集合直接返回，不会重复推送。
+		if (this.settings.stagingPushOnSave
+			&& this.pendingModifiedFiles.size > 0
+			&& this.getVaultSourceId() !== 0) {
+			void this.stagingPushPendingFiles();
+		}
 		// 取消上一轮防抖定时器，避免调整防抖时间时旧定时器按旧延迟误触发推送。
 		this.debouncedStagingPush?.cancel();
 

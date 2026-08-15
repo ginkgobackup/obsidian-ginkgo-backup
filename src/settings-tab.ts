@@ -135,6 +135,14 @@ export class GinkgoBackupSettingTab extends PluginSettingTab {
 		})();
 	}, 300);
 
+	// 文本类设置项统一防抖：逐键触发 saveSettings() 除磁盘写入外，还会
+	// 经 updateSettings() 重建暂存推送防抖（丢掉待发推送）并以中间值重建
+	// 连接配置。暂停输入后再用最终值统一保存。
+	private applyTextSetting = debounce((apply: () => void) => {
+		apply();
+		void this.plugin.saveSettings();
+	}, 500);
+
 	constructor(app: App, plugin: GinkgoBackupPlugin) {
 		super(app, plugin);
 		this.plugin = plugin;
@@ -197,10 +205,11 @@ export class GinkgoBackupSettingTab extends PluginSettingTab {
 				text
 					.setPlaceholder("127.0.0.1 " + t("setting.apiHostDesc"))
 					.setValue(this.plugin.settings.apiHost)
-					.onChange(async (value) => {
+					.onChange((value) => {
+					this.applyTextSetting(() => {
 						this.plugin.settings.apiHost = value.trim();
-						await this.plugin.saveSettings();
-					})
+					});
+				})
 			);
 
 		new Setting(containerEl)
@@ -210,13 +219,14 @@ export class GinkgoBackupSettingTab extends PluginSettingTab {
 				text
 					.setPlaceholder("9275")
 					.setValue(String(this.plugin.settings.apiPort))
-					.onChange(async (value) => {
-						const port = parseInt(value, 10);
-						if (!isNaN(port) && port > 0 && port < 65536) {
+					.onChange((value) => {
+					const port = parseInt(value, 10);
+					if (!isNaN(port) && port > 0 && port < 65536) {
+						this.applyTextSetting(() => {
 							this.plugin.settings.apiPort = port;
-							await this.plugin.saveSettings();
-						}
-					})
+						});
+					}
+				})
 			);
 
 		new Setting(containerEl)
@@ -225,10 +235,11 @@ export class GinkgoBackupSettingTab extends PluginSettingTab {
 			.addText((text) => {
 				text.setPlaceholder(t("setting.apiToken"))
 					.setValue(this.plugin.settings.apiToken)
-					.onChange(async (value) => {
+					.onChange((value) => {
+					this.applyTextSetting(() => {
 						this.plugin.settings.apiToken = value;
-						await this.plugin.saveSettings();
 					});
+				});
 				text.inputEl.type = "password";
 			});
 
@@ -257,11 +268,12 @@ export class GinkgoBackupSettingTab extends PluginSettingTab {
 				text
 					.setPlaceholder(t("setting.vaultIdentifier"))
 					.setValue(this.plugin.settings.vaultIdentifier)
-					.onChange(async (value) => {
+					.onChange((value) => {
+					this.applyTextSetting(() => {
 						this.plugin.settings.vaultIdentifier = value.trim();
 						this.plugin.vaultPath = "";
-						await this.plugin.saveSettings();
-					})
+					});
+				})
 			);
 
 		const sourceDesc = this.plugin.settings.sourceId > 0
@@ -327,13 +339,14 @@ export class GinkgoBackupSettingTab extends PluginSettingTab {
 				text
 					.setPlaceholder("md, canvas, base")
 					.setValue(this.plugin.settings.watchExtensions.join(", "))
-					.onChange(async (value) => {
+					.onChange((value) => {
+					this.applyTextSetting(() => {
 						this.plugin.settings.watchExtensions = value
 							.split(/[,\n]/)
 							.map((s) => s.trim().replace(/^\./, ""))
 							.filter((s) => s.length > 0);
-						await this.plugin.saveSettings();
-					})
+					});
+				})
 			);
 	}
 
@@ -347,13 +360,14 @@ export class GinkgoBackupSettingTab extends PluginSettingTab {
 				text
 					.setPlaceholder(`${this.app.vault.configDir}\n.trash\n.DS_Store`)
 					.setValue(this.plugin.settings.excludePaths.join("\n"))
-					.onChange(async (value) => {
+					.onChange((value) => {
+					this.applyTextSetting(() => {
 						this.plugin.settings.excludePaths = value
 							.split("\n")
 							.map((s) => s.trim())
 							.filter((s) => s.length > 0);
-						await this.plugin.saveSettings();
-					})
+					});
+				})
 			);
 
 		new Setting(containerEl)
