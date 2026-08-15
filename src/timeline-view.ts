@@ -2,7 +2,7 @@ import { App, ItemView, WorkspaceLeaf, Modal, setIcon } from "obsidian";
 import GinkgoBackupPlugin from "./main";
 import { t } from "./i18n";
 import { tsToDate, formatBytes } from "./utils";
-import type { Snapshot, DirectoryPage } from "./types";
+import type { Snapshot } from "./types";
 
 export const TIMELINE_VIEW_TYPE = "ginkgo-backup-timeline";
 
@@ -426,7 +426,7 @@ class SnapshotDetailModal extends Modal {
 				this.snap.timestamp,
 				200,
 				0
-			) as DirectoryPage;
+			);
 
 			loadingEl.remove();
 			const entries = result.entries ?? [];

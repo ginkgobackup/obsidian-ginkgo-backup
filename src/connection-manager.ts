@@ -2,6 +2,7 @@ import { Notice } from "obsidian";
 import { GinkgoBackupClient } from "./api";
 import { t } from "./i18n";
 import { tsToDate, logError } from "./utils";
+import { handleError } from "./ui-utils";
 import { GinkgoApiError, GinkgoErrorType, type GinkgoBackupSettings, type Source } from "./types";
 
 export type BackupProgress = import("./types").BackupProgress;
@@ -15,7 +16,7 @@ const RETRY_INTERVAL_MS = 10_000;
 const PROGRESS_POLL_INTERVAL_MS = 3_000;
 const PROGRESS_BACKOFF_10S_MS = 10_000;
 const PROGRESS_BACKOFF_30S_MS = 30_000;
-// 连续失败到该次数后彻底停止进度轮询（3×3s + 1×10s + 3×30s ≈ 112 秒
+// 连续失败到该次数后彻底停止进度轮询（3×3s + 1×10s + 3×30s ≈ 110 秒
 // 仍不可达），交由 refreshStatus（每 60s）兜底恢复状态栏；备份完成的
 // Notice 由下次用户主动触发备份时恢复。
 const PROGRESS_MAX_FAILURES = 8;
@@ -235,8 +236,7 @@ export class ConnectionManager {
 			}
 			return source;
 		} catch (err) {
-			const msg = err instanceof Error ? err.message : String(err);
-			new Notice(t("error.configureSourceFailed") + " — " + msg);
+			handleError(err, t("error.configureSourceFailed"));
 			return null;
 		}
 	}
@@ -279,7 +279,7 @@ export class ConnectionManager {
 					logError("progress polling failed", err);
 					this.progressFailures++;
 					if (this.progressFailures >= PROGRESS_MAX_FAILURES) {
-						// 长时间不可达（约 2.5 分钟退避后仍失败）：停止本会话的
+						// 长时间不可达（约 110 秒退避后仍失败）：停止本会话的
 						// 进度轮询，交由 refreshStatus 兜底刷新状态栏，避免
 						// 无限后台重试。用户再次触发备份时会重启轮询。
 						this.progressTimer = undefined;

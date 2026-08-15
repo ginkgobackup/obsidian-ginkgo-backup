@@ -48,8 +48,7 @@ export class GinkgoBackupClient {
 	private async request<T>(
 		method: string,
 		path: string,
-		body?: unknown,
-		options?: { allowEmpty?: boolean }
+		body?: unknown
 	): Promise<T> {
 		const opts: RequestUrlParam = {
 			url: `${this.baseURL}${path}`,
@@ -122,11 +121,7 @@ export class GinkgoBackupClient {
 		// 默认要求 2xx 响应必须有 JSON body（当前服务端所有端点成功路径均
 		// 返回 JSON）。空 body / 非 JSON body 属于契约破坏，显式抛错而不是
 		// 静默返回 undefined，避免调用方拿到与类型声明不符的值。
-		// 仅当端点确实可能合法返回空 body 时才通过 options.allowEmpty 豁免。
-		const allowEmpty = options?.allowEmpty ?? false;
-
 		if (resp.text === "" || resp.text === undefined || resp.text === null) {
-			if (allowEmpty) return undefined as unknown as T;
 			throw new GinkgoApiError(
 				GinkgoErrorType.SERVER,
 				`Empty response body from ${method} ${path}`,
@@ -138,8 +133,7 @@ export class GinkgoBackupClient {
 		// 用 safeParseJson 避免非 JSON 响应（代理错误页等）抛错。
 		const parsed = safeParseJson(resp.text);
 		if (parsed === null) {
-			// 响应非 JSON 但状态码 2xx——同样视为契约破坏（除非显式豁免）
-			if (allowEmpty) return undefined as unknown as T;
+			// 响应非 JSON 但状态码 2xx——同样视为契约破坏
 			throw new GinkgoApiError(
 				GinkgoErrorType.SERVER,
 				`Non-JSON response body from ${method} ${path}`,
@@ -242,10 +236,6 @@ export class GinkgoBackupClient {
 			? `/backup/progress?source_id=${sourceId}`
 			: "/backup/progress";
 		return this.request<BackupProgress | BackupProgress[]>("GET", path);
-	}
-
-	async getBackupState(): Promise<{ state: string }> {
-		return this.request<{ state: string }>("GET", "/backup/state");
 	}
 
 	async cancelBackup(sourceId?: number): Promise<void> {

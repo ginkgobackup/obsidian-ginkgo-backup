@@ -11,7 +11,6 @@ export type I18nKey =
 	| "command.openApp"
 	| "command.cancelBackup"
 	| "command.openSettings"
-	| "notice.notConnected"
 	| "notice.noVaultPath"
 	| "notice.sourceNotConfigured"
 	| "notice.selectRepoFirst"
@@ -226,14 +225,12 @@ export type I18nKey =
 	| "time.seconds"
 	| "time.minutes"
 	| "time.hours"
-	| "error.unknown"
 	| "error.network"
 	| "error.auth"
 	| "error.notFound"
 	| "error.rateLimited"
 	| "error.badRequest"
 	| "error.server"
-	| "error.loadFailed"
 	| "error.pushFailed"
 	| "error.backupFailed"
 	| "error.cancelBackupFailed"
@@ -268,7 +265,6 @@ const translations: Record<Locale, Record<I18nKey, string>> = {
 		"command.openApp": "打开 Ginkgo Backup 应用",
 		"command.cancelBackup": "取消当前备份",
 		"command.openSettings": "打开 Ginkgo 设置",
-		"notice.notConnected": "Ginkgo: 未连接",
 		"notice.noVaultPath": "Ginkgo: 无法确定 Vault 路径",
 		"notice.sourceNotConfigured": "Ginkgo: 当前 Vault 未配置备份源",
 		"notice.selectRepoFirst": "Ginkgo: 请先选择备份仓库",
@@ -483,14 +479,12 @@ const translations: Record<Locale, Record<I18nKey, string>> = {
 		"time.seconds": "{{count}} 秒",
 		"time.minutes": "{{count}} 分",
 		"time.hours": "{{count}} 小时",
-		"error.unknown": "未知错误",
 		"error.network": "Ginkgo Backup 未运行，请确保应用已启动",
 		"error.auth": "API Token 无效，请在设置中检查 Token",
 		"error.notFound": "备份源未找到，请重新配置",
 		"error.rateLimited": "请求过于频繁，请稍后再试",
 		"error.badRequest": "请求错误: {{message}}",
 		"error.server": "服务器错误: {{message}}",
-		"error.loadFailed": "加载失败: {{message}}",
 		"error.pushFailed": "推送失败",
 		"error.backupFailed": "备份失败",
 		"error.cancelBackupFailed": "取消备份失败",
@@ -524,7 +518,6 @@ const translations: Record<Locale, Record<I18nKey, string>> = {
 		"command.openApp": "Open Ginkgo Backup app",
 		"command.cancelBackup": "Cancel current backup",
 		"command.openSettings": "Open Ginkgo settings",
-		"notice.notConnected": "Ginkgo: not connected",
 		"notice.noVaultPath": "Ginkgo: unable to determine vault path",
 		"notice.sourceNotConfigured": "Ginkgo: current vault is not configured for backup",
 		"notice.selectRepoFirst": "Ginkgo: please select backup repositories first",
@@ -739,14 +732,12 @@ const translations: Record<Locale, Record<I18nKey, string>> = {
 		"time.seconds": "{{count}}s",
 		"time.minutes": "{{count}}m",
 		"time.hours": "{{count}}h",
-		"error.unknown": "Unknown error",
 		"error.network": "Ginkgo Backup is not running. Make sure the desktop app is started",
 		"error.auth": "Invalid API token. Please check the token in settings",
 		"error.notFound": "Backup source not found. Please reconfigure",
 		"error.rateLimited": "Too many requests. Please try again later",
 		"error.badRequest": "Bad request: {{message}}",
 		"error.server": "Server error: {{message}}",
-		"error.loadFailed": "Load failed: {{message}}",
 		"error.pushFailed": "Push failed",
 		"error.backupFailed": "Backup failed",
 		"error.cancelBackupFailed": "Cancel backup failed",
