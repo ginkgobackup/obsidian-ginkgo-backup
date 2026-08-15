@@ -11,6 +11,7 @@ import {
 	type StagingResult,
 	type StagingSession,
 	type HistoryDiff,
+	type DirectoryPage,
 	GinkgoApiError,
 	GinkgoErrorType,
 } from "./types";
@@ -47,7 +48,8 @@ export class GinkgoBackupClient {
 	private async request<T>(
 		method: string,
 		path: string,
-		body?: unknown
+		body?: unknown,
+		options?: { allowEmpty?: boolean }
 	): Promise<T> {
 		const opts: RequestUrlParam = {
 			url: `${this.baseURL}${path}`,
@@ -67,7 +69,14 @@ export class GinkgoBackupClient {
 			resp = await requestUrl(opts);
 		} catch (err) {
 			const msg = err instanceof Error ? err.message : String(err);
-			if (msg.includes("net::ERR_CONNECTION_REFUSED") || msg.includes("ECONNREFUSED") || msg.includes("fetch") || msg.includes("connect") || msg.includes("timeout") || msg.includes("Timeout")) {
+			// 仅匹配明确的连接层错误码/模式。宽泛的 "fetch"/"connect" 关键词
+			// 会把服务端错误消息（如 "failed to connect to database"）误判为
+			// "客户端未运行"。requestUrl 网络层失败抛出的错误无结构化
+			// status 字段可用（status===0 的情形由下方 resp.status 分支处理），
+			// 因此只能基于消息判定。
+			const connectionPatterns =
+				/net::ERR_CONNECTION_REFUSED|ECONNREFUSED|ENOTFOUND|net::ERR_NAME_NOT_RESOLVED|ETIMEDOUT|ECONNRESET|net::ERR_CONNECTION_RESET|net::ERR_CONNECTION_CLOSED|ENETUNREACH|EHOSTUNREACH|net::ERR_ADDRESS_UNREACHABLE|timed?\s*out|timeout/i;
+			if (connectionPatterns.test(msg)) {
 				throw new GinkgoApiError(GinkgoErrorType.NETWORK, "Cannot connect to Ginkgo Backup");
 			}
 			throw new GinkgoApiError(GinkgoErrorType.NETWORK, msg);
@@ -111,17 +120,32 @@ export class GinkgoBackupClient {
 			throw new GinkgoApiError(GinkgoErrorType.UNKNOWN, message, status, code);
 		}
 
+		// 默认要求 2xx 响应必须有 JSON body（当前服务端所有端点成功路径均
+		// 返回 JSON）。空 body / 非 JSON body 属于契约破坏，显式抛错而不是
+		// 静默返回 undefined，避免调用方拿到与类型声明不符的值。
+		// 仅当端点确实可能合法返回空 body 时才通过 options.allowEmpty 豁免。
+		const allowEmpty = options?.allowEmpty ?? false;
+
 		if (resp.text === "" || resp.text === undefined || resp.text === null) {
-			// 已知类型安全妥协:空响应返回 undefined,调用方需自行处理可能的空值
-			return undefined as unknown as T;
+			if (allowEmpty) return undefined as unknown as T;
+			throw new GinkgoApiError(
+				GinkgoErrorType.SERVER,
+				`Empty response body from ${method} ${path}`,
+				status
+			);
 		}
 
 		// 信任服务端返回的 JSON 结构,未做运行时 schema 校验。
 		// 用 safeParseJson 避免非 JSON 响应（代理错误页等）抛错。
 		const parsed = safeParseJson(resp.text);
 		if (parsed === null) {
-			// 响应非 JSON 但状态码 2xx——视为空响应
-			return undefined as unknown as T;
+			// 响应非 JSON 但状态码 2xx——同样视为契约破坏（除非显式豁免）
+			if (allowEmpty) return undefined as unknown as T;
+			throw new GinkgoApiError(
+				GinkgoErrorType.SERVER,
+				`Non-JSON response body from ${method} ${path}`,
+				status
+			);
 		}
 		return parsed as T;
 	}
@@ -193,8 +217,13 @@ export class GinkgoBackupClient {
 	async getSourceById(id: number): Promise<Source | null> {
 		try {
 			return await this.request<Source>("GET", `/sources/${id}`);
-		} catch {
-			return null;
+		} catch (err) {
+			// 仅 404 视为"不存在"；网络/鉴权/服务端错误必须原样上抛，
+			// 否则调用方会误判 source 已删除而重复创建。
+			if (err instanceof GinkgoApiError && err.type === GinkgoErrorType.NOT_FOUND) {
+				return null;
+			}
+			throw err;
 		}
 	}
 
@@ -287,7 +316,7 @@ export class GinkgoBackupClient {
 		return this.request("POST", "/history/restore", body);
 	}
 
-	async browseDirectory(sourceId: number, dirPath: string, snapshotTime?: number, limit = 100, offset = 0) {
+	async browseDirectory(sourceId: number, dirPath: string, snapshotTime?: number, limit = 100, offset = 0): Promise<DirectoryPage> {
 		const params = new URLSearchParams({
 			source_id: String(sourceId),
 			dir: dirPath,
@@ -297,6 +326,6 @@ export class GinkgoBackupClient {
 		if (snapshotTime !== undefined) {
 			params.set("snapshot", String(snapshotTime));
 		}
-		return this.request("GET", `/files?${params.toString()}`);
+		return this.request<DirectoryPage>("GET", `/files?${params.toString()}`);
 	}
 }

@@ -78,6 +78,9 @@ export class StagingManager {
 			this.app.vault.offref(this.modifyEventRef);
 			this.modifyEventRef = undefined;
 		}
+		// 取消未触发的防抖定时器，避免插件卸载后仍执行缓存写入或推送。
+		this.debouncedSavePending?.cancel();
+		this.debouncedStagingPush?.cancel();
 	}
 
 	async persist() {

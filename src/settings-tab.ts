@@ -400,11 +400,12 @@ export class GinkgoBackupSettingTab extends PluginSettingTab {
 				button.setButtonText(t("setting.testConnection")).onClick(async () => {
 					button.setDisabled(true);
 					try {
-						const health = await this.plugin.client.health();
-						new Notice(t("status.connected") + ` (v${health.version})`);
-					} catch {
-						new Notice(t("error.getStatusFailed"));
-					}
+					const health = await this.plugin.client.health();
+					new Notice(t("status.connected") + ` (v${health.version})`);
+				} catch (err) {
+					this.plugin.logError("test connection failed", err);
+					new Notice(t("error.getStatusFailed"));
+				}
 					button.setDisabled(false);
 				})
 			);

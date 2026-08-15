@@ -2,9 +2,14 @@ import { Notice } from "obsidian";
 import { GinkgoBackupClient } from "./api";
 import { t } from "./i18n";
 import { tsToDate, logError } from "./utils";
-import type { GinkgoBackupSettings, Source } from "./types";
+import { GinkgoApiError, GinkgoErrorType, type GinkgoBackupSettings, type Source } from "./types";
 
 export type BackupProgress = import("./types").BackupProgress;
+
+// 鉴权失败（401）时的重试退避：重试无意义，等待用户修正 Token。
+const AUTH_RETRY_BACKOFF_MS = 60_000;
+// 其他错误（网络抖动等）维持快速重试。
+const RETRY_INTERVAL_MS = 10_000;
 
 export class ConnectionManager {
 	client: GinkgoBackupClient;
@@ -15,6 +20,10 @@ export class ConnectionManager {
 	consecutiveFailures = 0;
 	vaultSourceId = 0;
 	vaultRepoPath = "";
+
+	// 鉴权失败退避状态：为 true 时重试间隔升至 AUTH_RETRY_BACKOFF_MS，
+	// 且完整错误只记录一次，避免 401 时无限 10s 重试刷日志。
+	private authFailure = false;
 
 	private refreshTimer?: number;
 	private progressTimer?: number;
@@ -78,6 +87,9 @@ export class ConnectionManager {
 			if (!connected) {
 				this.connected = false;
 				this.consecutiveFailures++;
+				// health 本身失败说明是另一类故障（网络断开等），
+				// 上一轮的鉴权退避状态已过时，重置以便恢复后重新记录。
+				this.authFailure = false;
 				this.statusBarUpdater("disconnected");
 
 				if (this.consecutiveFailures === 1 && this.settings.stagingPushOnSave) {
@@ -89,6 +101,7 @@ export class ConnectionManager {
 			const wasDisconnected = !this.connected;
 			this.connected = true;
 			this.consecutiveFailures = 0;
+			this.authFailure = false;
 
 			if (wasDisconnected && this.onReconnected) {
 				this.onReconnected();
@@ -120,11 +133,26 @@ export class ConnectionManager {
 
 			this.statusBarUpdater("connected");
 		} catch (err) {
-			logError("refresh status failed", err);
+			const isAuthError = err instanceof GinkgoApiError && err.type === GinkgoErrorType.AUTH;
 			this.connected = false;
 			this.statusBarUpdater("disconnected");
+			if (isAuthError) {
+				// 鉴权失败重试无意义：完整错误只记录一次，后续静默退避。
+				if (!this.authFailure) {
+					logError("refresh status failed (auth)", err);
+					this.authFailure = true;
+				}
+			} else {
+				this.authFailure = false;
+				logError("refresh status failed", err);
+			}
 		} finally {
-			this.scheduleNextRefresh(this.connected ? this.settings.refreshInterval * 1000 : 10000);
+			const delay = this.connected
+				? this.settings.refreshInterval * 1000
+				: this.authFailure
+					? AUTH_RETRY_BACKOFF_MS
+					: RETRY_INTERVAL_MS;
+			this.scheduleNextRefresh(delay);
 		}
 	}
 

@@ -114,6 +114,12 @@ export interface DirectoryEntry {
 	total_size: number;
 }
 
+export interface DirectoryPage {
+	entries: DirectoryEntry[];
+	total: number;
+	has_more: boolean;
+}
+
 export interface BackupProgress {
 	source_id: number;
 	source_name: string;
