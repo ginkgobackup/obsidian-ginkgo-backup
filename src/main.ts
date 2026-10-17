@@ -14,6 +14,7 @@ import {
 	DEFAULT_SETTINGS,
 	type GinkgoBackupSettings,
 } from "./types";
+import { DeviceStore } from "./device-store";
 import { GinkgoBackupSettingTab } from "./settings-tab";
 import { FileHistoryView, TIMELINE_VIEW_TYPE } from "./timeline-view";
 import { t, setActiveLocale } from "./i18n";
@@ -24,6 +25,7 @@ import { handleError as utilHandleError } from "./ui-utils";
 
 export default class GinkgoBackupPlugin extends Plugin {
 	settings!: GinkgoBackupSettings;
+	device!: DeviceStore;
 	client!: GinkgoBackupClient;
 	statusBarItem!: HTMLElement;
 	connectionManager!: ConnectionManager;
@@ -35,10 +37,11 @@ export default class GinkgoBackupPlugin extends Plugin {
 		await this.loadSettings();
 		setActiveLocale(this.settings.language);
 
+		const device = this.device.get();
 		this.client = new GinkgoBackupClient(
-			this.settings.apiHost,
-			this.settings.apiPort,
-			this.settings.apiToken
+			device.apiHost,
+			device.apiPort,
+			device.apiToken
 		);
 
 		this.registerView(TIMELINE_VIEW_TYPE, (leaf) => new FileHistoryView(leaf, this));
@@ -59,10 +62,10 @@ export default class GinkgoBackupPlugin extends Plugin {
 		this.connectionManager = new ConnectionManager(
 			this.app,
 			this.settings,
+			this.device,
 			this.client,
 			() => this.getVaultPath(),
 			(state, detail) => this.updateStatusBar(state, detail),
-			() => this.saveSettings(),
 			() => this.onReconnected()
 		);
 
@@ -70,6 +73,7 @@ export default class GinkgoBackupPlugin extends Plugin {
 			this.app,
 			this.client,
 			this.settings,
+			this.device,
 			() => this.connectionManager.vaultSourceId,
 			(ref: EventRef) => this.registerEvent(ref)
 		);
@@ -89,7 +93,7 @@ export default class GinkgoBackupPlugin extends Plugin {
 	 */
 	private maybeShowSetupGuide() {
 		const seen = this.settings.setupGuideSeen === true;
-		const needsSetup = !this.settings.apiToken || !this.connectionManager.connected;
+		const needsSetup = !this.device.get().apiToken || !this.connectionManager.connected;
 		if (seen || !needsSetup) return;
 
 		// 标记已展示，避免每次启动都弹
@@ -126,22 +130,44 @@ export default class GinkgoBackupPlugin extends Plugin {
 		// 迁移：旧字段 autoBackupDebounceMs（毫秒）→ autoBackupDebounceSec（秒）
 		if (data && typeof data.autoBackupDebounceMs === "number" && data.autoBackupDebounceMs > 0) {
 			this.settings.autoBackupDebounceSec = Math.max(5, Math.round(data.autoBackupDebounceMs / 1000));
-			delete (this.settings as unknown as Record<string, unknown>).autoBackupDebounceMs;
 		}
 		// 始终排除 Obsidian 配置目录（位置可被用户自定义，不硬编码 .obsidian）
 		const configDir = this.app.vault.configDir;
 		if (!this.settings.excludePaths.includes(configDir)) {
 			this.settings.excludePaths = [configDir, ...this.settings.excludePaths];
 		}
+
+		// 设备私有状态（Token / sourceId / API 地址）改存本机 localStorage，
+		// 避免 data.json 随 vault 同步到其它电脑导致串台。
+		// 首次升级时用旧 data.json 字段播种一次，并兼容 0.5.15 及之前的 vaultIdentifier。
+		this.device = new DeviceStore(this.getVaultPath());
+		this.device.load({
+			apiHost: typeof data?.apiHost === "string" ? data.apiHost : undefined,
+			apiPort: typeof data?.apiPort === "number" ? data.apiPort : undefined,
+			apiToken: typeof data?.apiToken === "string" ? data.apiToken : undefined,
+			sourceId: typeof data?.sourceId === "number" ? data.sourceId : undefined,
+			deviceId: typeof data?.vaultIdentifier === "string" ? data.vaultIdentifier : undefined,
+		});
+
+		// 从 data.json 删除设备私有字段，避免它们继续被同步污染其它电脑。
+		const legacyKeys = ["apiHost", "apiPort", "apiToken", "sourceId", "vaultIdentifier", "autoBackupDebounceMs"];
+		const settingsRecord = this.settings as unknown as Record<string, unknown>;
+		let hadLegacy = false;
+		for (const key of legacyKeys) {
+			if (key in settingsRecord) {
+				hadLegacy = true;
+				delete settingsRecord[key];
+			}
+		}
+		if (hadLegacy) {
+			await this.saveData(this.settings);
+		}
 	}
 
 	async saveSettings() {
 		await this.saveData(this.settings);
-		this.client.updateConfig(
-			this.settings.apiHost,
-			this.settings.apiPort,
-			this.settings.apiToken
-		);
+		const device = this.device.get();
+		this.client.updateConfig(device.apiHost, device.apiPort, device.apiToken);
 		this.connectionManager.updateSettings(this.settings);
 		this.stagingManager.updateSettings(this.settings);
 		this.applyStatusBarVisibility();
@@ -251,10 +277,6 @@ export default class GinkgoBackupPlugin extends Plugin {
 
 	getVaultPath(): string {
 		if (this.vaultPath) return this.vaultPath;
-		if (this.settings.vaultIdentifier) {
-			this.vaultPath = this.settings.vaultIdentifier;
-			return this.vaultPath;
-		}
 		const adapter = this.app.vault.adapter;
 		if (adapter instanceof FileSystemAdapter) {
 			this.vaultPath = adapter.getBasePath();
@@ -365,8 +387,9 @@ export default class GinkgoBackupPlugin extends Plugin {
 	}
 
 	openGinkgoApp() {
-		const host = this.settings.apiHost;
-		const port = this.settings.apiPort;
+		const device = this.device.get();
+		const host = device.apiHost;
+		const port = device.apiPort;
 		let url: string;
 		if (host.startsWith("http://") || host.startsWith("https://")) {
 			const u = new URL(host);

@@ -4,8 +4,14 @@ import { t } from "./i18n";
 import { tsToDate, logError } from "./utils";
 import { handleError } from "./ui-utils";
 import { GinkgoApiError, GinkgoErrorType, type GinkgoBackupSettings, type Source } from "./types";
+import type { DeviceStore } from "./device-store";
 
 export type BackupProgress = import("./types").BackupProgress;
+
+/** 归一化 vault / 源路径：统一分隔符、去尾部斜杠、Windows 下大小写不敏感。 */
+function normalizePath(p: string): string {
+	return (p || "").replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
+}
 
 // 鉴权失败（401）时的重试退避：重试无意义，等待用户修正 Token。
 const AUTH_RETRY_BACKOFF_MS = 60_000;
@@ -24,6 +30,7 @@ const PROGRESS_MAX_FAILURES = 8;
 export class ConnectionManager {
 	client: GinkgoBackupClient;
 	settings: GinkgoBackupSettings;
+	device: DeviceStore;
 	app: import("obsidian").App;
 
 	connected = false;
@@ -43,23 +50,22 @@ export class ConnectionManager {
 	private statusBarUpdater: (state: string, detail?: string) => void;
 	private getVaultPath: () => string;
 	private onReconnected?: () => void;
-	private persistSettings: () => Promise<void>;
 
 	constructor(
 		app: import("obsidian").App,
 		settings: GinkgoBackupSettings,
+		device: DeviceStore,
 		client: GinkgoBackupClient,
 		getVaultPath: () => string,
 		statusBarUpdater: (state: string, detail?: string) => void,
-		persistSettings: () => Promise<void>,
 		onReconnected?: () => void
 	) {
 		this.app = app;
 		this.settings = settings;
+		this.device = device;
 		this.client = client;
 		this.getVaultPath = getVaultPath;
 		this.statusBarUpdater = statusBarUpdater;
-		this.persistSettings = persistSettings;
 		this.onReconnected = onReconnected;
 	}
 
@@ -173,21 +179,24 @@ export class ConnectionManager {
 		}
 	}
 
+	/**
+	 * 确定当前 Vault 对应的备份源。
+	 *
+	 * 多设备场景下，本机记录的 sourceId 可能因同源数据被同步覆盖而"串台"
+	 * （例如 sourceId 指向了另一台电脑的 Vault）。这里做自愈：
+	 * 1. 有本机记录时先校验其是否真实存在、且 path 与当前 vault 一致；
+	 * 2. 失效/不存在则回退按路径查找，并把结果写回本机记录；
+	 * 3. 网络等临时故障时不轻信"失效"，沿用本机记录避免误清。
+	 */
 	async detectSourceId() {
-		if (this.settings.sourceId > 0) {
-			this.vaultSourceId = this.settings.sourceId;
-			try {
-				const source = await this.client.getSourceById(this.vaultSourceId);
-				if (source && source.repo_paths.length > 0) {
-					this.vaultRepoPath = source.repo_paths[0];
-				}
-			} catch (err) {
-				logError("detect source by id failed", err);
-			}
-			return;
+		const vaultPath = this.getVaultPath();
+		const storedId = this.device.get().sourceId;
+
+		if (storedId > 0) {
+			const state = await this.resolveStoredSource(storedId, vaultPath);
+			if (state !== "invalid") return;
 		}
 
-		const vaultPath = this.getVaultPath();
 		if (!vaultPath) return;
 
 		try {
@@ -195,11 +204,42 @@ export class ConnectionManager {
 			if (source) {
 				this.vaultSourceId = source.id;
 				this.vaultRepoPath = source.repo_paths.length > 0 ? source.repo_paths[0] : "";
-				this.settings.sourceId = source.id;
-				await this.persistSettings();
+				this.device.update({ sourceId: source.id });
+			} else {
+				// 本机未配置该 Vault：清空记录，等待用户重新一键配置。
+				this.vaultSourceId = 0;
+				this.vaultRepoPath = "";
+				this.device.update({ sourceId: 0 });
 			}
 		} catch (err) {
 			logError("find source by path failed", err);
+		}
+	}
+
+	/**
+	 * 校验本机记录的 sourceId：
+	 * - "valid"：存在且 path 与当前 vault 一致（已填充 vaultSourceId/vaultRepoPath）
+	 * - "invalid"：源不存在（404）或 path 指向别的 Vault → 应回退按路径查找
+	 * - "unknown"：网络/鉴权等临时故障，无法判断 → 沿用记录，避免误清
+	 */
+	private async resolveStoredSource(id: number, vaultPath: string): Promise<"valid" | "invalid" | "unknown"> {
+		try {
+			const source = await this.client.getSourceById(id);
+			if (!source) return "invalid";
+			if (vaultPath && normalizePath(source.path) !== normalizePath(vaultPath)) {
+				return "invalid";
+			}
+			this.vaultSourceId = id;
+			this.vaultRepoPath = source.repo_paths.length > 0 ? source.repo_paths[0] : "";
+			return "valid";
+		} catch (err) {
+			if (err instanceof GinkgoApiError && err.type === GinkgoErrorType.NOT_FOUND) {
+				return "invalid";
+			}
+			logError("resolve stored source id failed", err);
+			// 临时故障：沿用本机记录，避免把有效的 sourceId 误清成 0。
+			this.vaultSourceId = id;
+			return "unknown";
 		}
 	}
 
@@ -227,7 +267,7 @@ export class ConnectionManager {
 			if (source) {
 				this.vaultSourceId = source.id;
 				this.vaultRepoPath = source.repo_paths.length > 0 ? source.repo_paths[0] : "";
-				this.settings.sourceId = source.id;
+				this.device.update({ sourceId: source.id });
 				const repoList = (source.repo_paths || []).join(", ");
 				new Notice(t("notice.sourceConfigured", { name: vaultName, repos: repoList }), 6000);
 				this.statusBarUpdater("connected");

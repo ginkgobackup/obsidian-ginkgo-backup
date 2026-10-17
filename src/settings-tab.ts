@@ -126,7 +126,7 @@ export class GinkgoBackupSettingTab extends PluginSettingTab {
 		const id = parseInt(value, 10);
 		if (isNaN(id) || id < 0) return;
 		void (async () => {
-			this.plugin.settings.sourceId = id;
+			this.plugin.device.update({ sourceId: id });
 			this.plugin.vaultSourceId = id;
 			await this.plugin.saveSettings();
 			// 重新检测源信息以更新 vaultRepoPath，并刷新 UI 显示新 ID
@@ -204,10 +204,10 @@ export class GinkgoBackupSettingTab extends PluginSettingTab {
 			.addText((text) =>
 				text
 					.setPlaceholder("127.0.0.1 " + t("setting.apiHostDesc"))
-					.setValue(this.plugin.settings.apiHost)
+					.setValue(this.plugin.device.get().apiHost)
 					.onChange((value) => {
 					this.applyTextSetting(() => {
-						this.plugin.settings.apiHost = value.trim();
+						this.plugin.device.update({ apiHost: value.trim() });
 					});
 				})
 			);
@@ -218,12 +218,12 @@ export class GinkgoBackupSettingTab extends PluginSettingTab {
 			.addText((text) =>
 				text
 					.setPlaceholder("9275")
-					.setValue(String(this.plugin.settings.apiPort))
+					.setValue(String(this.plugin.device.get().apiPort))
 					.onChange((value) => {
 					const port = parseInt(value, 10);
 					if (!isNaN(port) && port > 0 && port < 65536) {
 						this.applyTextSetting(() => {
-							this.plugin.settings.apiPort = port;
+							this.plugin.device.update({ apiPort: port });
 						});
 					}
 				})
@@ -234,10 +234,10 @@ export class GinkgoBackupSettingTab extends PluginSettingTab {
 			.setDesc(t("setting.apiTokenDesc2"))
 			.addText((text) => {
 				text.setPlaceholder(t("setting.apiToken"))
-					.setValue(this.plugin.settings.apiToken)
+					.setValue(this.plugin.device.get().apiToken)
 					.onChange((value) => {
 					this.applyTextSetting(() => {
-						this.plugin.settings.apiToken = value;
+						this.plugin.device.update({ apiToken: value });
 					});
 				});
 				text.inputEl.type = "password";
@@ -261,25 +261,11 @@ export class GinkgoBackupSettingTab extends PluginSettingTab {
 				});
 			});
 
-		new Setting(containerEl)
-			.setName(t("setting.vaultIdentifier"))
-			.setDesc(t("setting.vaultIdentifierDesc"))
-			.addText((text) =>
-				text
-					.setPlaceholder(t("setting.vaultIdentifier"))
-					.setValue(this.plugin.settings.vaultIdentifier)
-					.onChange((value) => {
-					this.applyTextSetting(() => {
-						this.plugin.settings.vaultIdentifier = value.trim();
-						this.plugin.vaultPath = "";
-					});
-				})
-			);
-
-		const sourceDesc = this.plugin.settings.sourceId > 0
-			? t("setting.sourceConfigured", { id: this.plugin.settings.sourceId })
+		const deviceSourceId = this.plugin.device.get().sourceId;
+		const sourceDesc = deviceSourceId > 0
+			? t("setting.sourceConfigured", { id: deviceSourceId })
 			: t("setting.sourceNotConfigured");
-		const sourceBtnText = this.plugin.settings.sourceId > 0
+		const sourceBtnText = deviceSourceId > 0
 			? t("setting.reconfigure")
 			: t("setting.oneClickConfig");
 
@@ -294,7 +280,7 @@ export class GinkgoBackupSettingTab extends PluginSettingTab {
 			.addText((text) =>
 				text
 					.setPlaceholder("ID")
-					.setValue(String(this.plugin.settings.sourceId))
+					.setValue(String(deviceSourceId))
 					.onChange((value) => {
 						this.applySourceIdChange(value);
 					})

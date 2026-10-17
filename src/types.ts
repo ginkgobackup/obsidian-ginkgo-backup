@@ -6,38 +6,50 @@ export interface Repository {
 	encrypted: boolean;
 }
 
+/**
+ * 可同步的偏好设置（存于 vault 内的 data.json，多设备同步无碍）。
+ * 设备私有状态（apiHost/apiPort/apiToken/sourceId）已移出，见 {@link DeviceSettings}。
+ */
 export interface GinkgoBackupSettings {
-	apiHost: string;
-	apiPort: number;
-	apiToken: string;
 	refreshInterval: number;
 	showStatusBar: boolean;
 	autoBackupDebounceSec: number;
 	stagingPushOnSave: boolean;
-	sourceId: number;
 	excludePaths: string[];
 	watchExtensions: string[];
-	vaultIdentifier: string;
 	language: "auto" | "zh-CN" | "en";
 	largeFileThresholdBytes: number;
 	setupGuideSeen: boolean;
 }
 
 export const DEFAULT_SETTINGS: GinkgoBackupSettings = {
-	apiHost: "127.0.0.1",
-	apiPort: 9275,
-	apiToken: "",
 	refreshInterval: 60,
 	showStatusBar: true,
 	autoBackupDebounceSec: 30,
 	stagingPushOnSave: true,
-	sourceId: 0,
 	excludePaths: [".trash", ".DS_Store"],
 	watchExtensions: ["md", "canvas", "base", "json", "css"],
-	vaultIdentifier: "",
 	language: "auto",
 	largeFileThresholdBytes: 5 * 1024 * 1024,
 	setupGuideSeen: false,
+};
+
+/**
+ * 设备私有设置：每台电脑各不相同，存于本机 localStorage（不随 vault 同步），
+ * 避免同一个 Vault 在多台电脑同步时互相串台。
+ */
+export interface DeviceSettings {
+	apiHost: string;
+	apiPort: number;
+	apiToken: string;
+	sourceId: number;
+}
+
+export const DEFAULT_DEVICE_SETTINGS: DeviceSettings = {
+	apiHost: "127.0.0.1",
+	apiPort: 9275,
+	apiToken: "",
+	sourceId: 0,
 };
 
 export interface HealthResponse {

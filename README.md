@@ -36,7 +36,7 @@ Ginkgo Backup captures every save into a versioned timeline, so any previous sta
 
    ![Setup guide](./docs/screenshots/setup-guide.png)
 
-> Tip: set a **Vault identifier** (e.g. your machine name) in settings when the same vault is synced across multiple devices. This keeps per-device hash caches isolated.
+> Tip: syncing the same vault across multiple devices (e.g. via OneDrive) is fully supported — connection settings and hash caches are isolated per device automatically, no manual setup required.
 
 ## How it works
 
@@ -90,8 +90,9 @@ The engine can also link your devices directly over your local network — lapto
 | API host | `127.0.0.1` | Ginkgo Backup server address (IP, domain, or full URL) |
 | API port | `9275` | Server port (1–65535) |
 | API token | — | Authentication token from Ginkgo Backup *Settings → API* |
-| Vault identifier | — | Unique name for this vault on this device (recommended for multi-device setups) |
 | Source ID | `0` | Auto-detected; can be set manually if needed |
+
+Connection settings are stored per device (locally), so multiple computers syncing the same vault keep their own token and backup source.
 
 ### Backup Strategy
 | Setting | Default | Description |

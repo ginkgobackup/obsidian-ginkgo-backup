@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.16] - 2026-10-17
+
+### Fixed
+- **多设备同步 Vault 时插件「推送」报错**：同一个 Vault（如放在 OneDrive）在两台电脑分别安装插件时，插件把设备级状态（apiToken / sourceId / vaultIdentifier）和缓存（pending.json / hash-cache.json）写在 vault 内，被同步工具双向推送导致跨设备污染 —— sourceId 串台指向另一台电脑的备份源，推送报内部错误；hash 缓存互相覆盖导致漏备。
+- **sourceId 串台自愈**：`detectSourceId()` 现在会校验本机记录的 sourceId 是否真实存在、且 `source.path` 与当前 vault 路径一致；失效则按 vault 路径回退查找并写回本机，找不到则清空并提示重新配置。网络等临时故障不会误清有效记录。
+
+### Changed
+- **设备私有状态改存本机 localStorage**：apiHost / apiPort / apiToken / sourceId 移出 `data.json`（vault 内、会同步），改存 Obsidian 本机 localStorage（Electron 存于用户目录，不在 vault 内）—— 多台电脑各存各的，互不干扰。
+- **新增设备标识（deviceId）自动生成**：桌面端取主机名 + 4 位随机后缀，存储于 localStorage，用户无需手动填写。
+- **缓存按设备隔离**：pending / hash 缓存路径从 `plugins/ginkgo-backup/` 改为 `plugins/ginkgo-backup/devices/<deviceId>/`，每台电脑只读写自己的目录。旧缓存文件在升级后一次性迁入本机目录。
+- **移除「Vault 标识符」设置项**：改由设备标识自动隔离，用户无需手动配置；设置页说明与首次引导文案同步更新。
+
 ## [0.5.15] - 2026-08-15
 
 ### Fixed

@@ -97,8 +97,6 @@ export type I18nKey =
 	| "setting.apiPort"
 	| "setting.apiPortDesc"
 	| "setting.apiTokenDesc2"
-	| "setting.vaultIdentifier"
-	| "setting.vaultIdentifierDesc"
 	| "setting.backupSource"
 	| "setting.sourceConfigured"
 	| "setting.sourceNotConfigured"
@@ -351,8 +349,6 @@ const translations: Record<Locale, Record<I18nKey, string>> = {
 		"setting.apiPort": "API 端口",
 		"setting.apiPortDesc": "API 服务端口（默认 9275）",
 		"setting.apiTokenDesc2": "在 Ginkgo Backup 桌面应用的设置页面获取",
-		"setting.vaultIdentifier": "Vault 标识符",
-		"setting.vaultIdentifierDesc": "留空则自动检测。多设备同名 Vault 时需设置唯一标识（如 MyVault-iPhone），确保每个设备对应独立备份源",
 		"setting.backupSource": "备份源",
 		"setting.sourceConfigured": "已配置（ID: {{id}}）",
 		"setting.sourceNotConfigured": "未配置，点击一键配置选择仓库",
@@ -497,8 +493,8 @@ const translations: Record<Locale, Record<I18nKey, string>> = {
 		"setup.download": "前往下载",
 		"setup.step2Title": "2. 复制 API Token",
 		"setup.step2Desc": "在 Ginkgo Backup 桌面端「设置 → API」中创建一个 Token，粘贴到本插件设置页的 Token 输入框。",
-		"setup.step3Title": "3. 配置 Vault 标识（推荐）",
-		"setup.step3Desc": "在设置页填写 vaultIdentifier（例如机器名），可避免多设备同步 Vault 时哈希缓存互相覆盖。",
+		"setup.step3Title": "3. 多设备自动隔离",
+		"setup.step3Desc": "插件会自动为每台电脑分别保存连接设置与缓存，多台电脑同步同一个 Vault 时互不干扰，无需任何手动配置。",
 		"setup.step4Title": "4. 备份策略",
 		"setup.step4Desc": "默认每小时由 Ginkgo Backup 桌面端自动执行全量备份。如需每次保存即时上传，可在设置页开启「保存时推送」。",
 		"setup.checkConnection": "测试连接",
@@ -604,8 +600,6 @@ const translations: Record<Locale, Record<I18nKey, string>> = {
 		"setting.apiPort": "API port",
 		"setting.apiPortDesc": "API service port (default 9275)",
 		"setting.apiTokenDesc2": "Get it from the Ginkgo Backup app settings page",
-		"setting.vaultIdentifier": "Vault identifier",
-		"setting.vaultIdentifierDesc": "Leave empty to auto-detect. Set a unique identifier for same-name vaults across devices (e.g. MyVault-iPhone)",
 		"setting.backupSource": "Backup source",
 		"setting.sourceConfigured": "Configured (ID: {{id}})",
 		"setting.sourceNotConfigured": "Not configured, click one-click config to select repositories",
@@ -750,8 +744,8 @@ const translations: Record<Locale, Record<I18nKey, string>> = {
 		"setup.download": "Download",
 		"setup.step2Title": "2. Copy your API token",
 		"setup.step2Desc": "Create a token under Settings → API in the Ginkgo Backup desktop app, then paste it into this plugin's Token field.",
-		"setup.step3Title": "3. Configure Vault identifier (recommended)",
-		"setup.step3Desc": "Set vaultIdentifier (e.g. machine name) in settings to prevent hash-cache collisions when the Vault is synced across devices.",
+		"setup.step3Title": "3. Automatic per-device isolation",
+		"setup.step3Desc": "The plugin automatically keeps each computer's connection settings and caches separate, so multiple computers syncing the same vault won't interfere — no manual setup needed.",
 		"setup.step4Title": "4. Backup strategy",
 		"setup.step4Desc": "By default, Ginkgo Backup desktop runs a full backup every hour. For instant uploads on every save, enable \"Push on save\" in settings.",
 		"setup.checkConnection": "Test connection",
