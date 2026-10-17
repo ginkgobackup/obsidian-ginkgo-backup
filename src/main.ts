@@ -149,17 +149,19 @@ export default class GinkgoBackupPlugin extends Plugin {
 			deviceId: typeof data?.vaultIdentifier === "string" ? data.vaultIdentifier : undefined,
 		});
 
-		// 从 data.json 删除设备私有字段，避免它们继续被同步污染其它电脑。
-		const legacyKeys = ["apiHost", "apiPort", "apiToken", "sourceId", "vaultIdentifier", "autoBackupDebounceMs"];
+		// 只保留已知偏好键：清掉设备私有字段（apiHost/apiPort/apiToken/sourceId/
+		// vaultIdentifier）与历史遗留字段（autoBackup / autoBackupIntervalMinutes 等），
+		// 避免它们继续跟着 data.json 被同步到其它电脑。
+		const knownKeys = new Set(Object.keys(DEFAULT_SETTINGS));
 		const settingsRecord = this.settings as unknown as Record<string, unknown>;
-		let hadLegacy = false;
-		for (const key of legacyKeys) {
-			if (key in settingsRecord) {
-				hadLegacy = true;
+		let hadUnknown = false;
+		for (const key of Object.keys(settingsRecord)) {
+			if (!knownKeys.has(key)) {
+				hadUnknown = true;
 				delete settingsRecord[key];
 			}
 		}
-		if (hadLegacy) {
+		if (hadUnknown) {
 			await this.saveData(this.settings);
 		}
 	}

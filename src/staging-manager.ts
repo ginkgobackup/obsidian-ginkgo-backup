@@ -2,26 +2,26 @@ import { Notice, TFile, debounce, type EventRef, type Debouncer } from "obsidian
 import { GinkgoBackupClient } from "./api";
 import { encodeText, encodeBinary } from "./encoding";
 import { t } from "./i18n";
-import { formatBytes, logError, isPathExcluded, isENOENT } from "./utils";
+import { formatBytes, logError, isPathExcluded } from "./utils";
 import { handleError } from "./ui-utils";
 import type { GinkgoBackupSettings, FilePush } from "./types";
 import { sanitizeDeviceId, type DeviceStore } from "./device-store";
 
-const PENDING_CACHE_FILENAME = "pending.json";
-const HASH_CACHE_FILENAME = "hash-cache.json";
+// 缓存存于本机 localStorage（见 device-store.ts）：不落 vault，不随 OneDrive 等同步走。
+const PENDING_CACHE_NAME = "pending";
+const HASH_CACHE_NAME = "hashCache";
+
+// 0.5.16 及之前版本把缓存写在 vault 内的这些位置，升级时一次性迁入 localStorage。
+const LEGACY_PENDING_FILENAME = "pending.json";
+const LEGACY_HASH_CACHE_FILENAME = "hash-cache.json";
 const CACHE_ROOT = "plugins/ginkgo-backup";
 
 /**
- * 各设备独立的缓存目录：`<configDir>/plugins/ginkgo-backup/devices/<deviceId>/`。
- *
- * 为什么不放在 plugins/ginkgo-backup 根目录？缓存文件位于 vault 内，会被
- * OneDrive 等同步工具推到其它电脑。若多台电脑共用一个目录，pending/hash 缓存
- * 会互相覆盖（本机 A 的 hash 基线被 B 的覆盖 → 漏备；pending 被清 → 丢推送）。
- * 按 deviceId 分子目录后，每台电脑只读写自己的目录。
+ * 旧版（0.5.16 及之前）本机缓存目录：`<configDir>/plugins/ginkgo-backup/devices/<deviceId>/`。
  *
  * 注意：不硬编码 `.obsidian`，因为配置目录位置可被 Obsidian 自定义（见官方插件规范）。
  */
-function cacheDirFor(configDir: string, deviceId: string): string {
+function legacyDeviceCacheDir(configDir: string, deviceId: string): string {
 	return `${configDir}/${CACHE_ROOT}/devices/${sanitizeDeviceId(deviceId)}`;
 }
 
@@ -55,22 +55,9 @@ export class StagingManager {
 		this.registerEvent = registerEvent;
 	}
 
-	private get cacheDir(): string {
-		return cacheDirFor(this.app.vault.configDir, this.device.getDeviceId());
-	}
-
-	private get pendingCachePath(): string {
-		return `${this.cacheDir}/${PENDING_CACHE_FILENAME}`;
-	}
-
-	private get hashCachePath(): string {
-		return `${this.cacheDir}/${HASH_CACHE_FILENAME}`;
-	}
-
 	async initialize() {
 		this.debouncedSavePending = debounce(() => this.savePendingCache(), 5000);
-		await this.ensureCacheDir();
-		await this.migrateLegacyCache();
+		await this.migrateLegacyCacheFiles();
 		await this.loadHashCache();
 		await this.loadPendingCache();
 		// 必须在此初始化防抖推送与 modify 监听；否则仅在用户改设置时才会通过
@@ -78,53 +65,58 @@ export class StagingManager {
 		this.setupAutoBackup();
 	}
 
-	/** 确保本机缓存目录存在（mkdir 对已存在目录会抛错，忽略即可）。 */
-	private async ensureCacheDir() {
-		const adapter = this.app.vault.adapter;
-		try {
-			await adapter.mkdir(`${this.app.vault.configDir}/${CACHE_ROOT}/devices`);
-		} catch {
-			// 目录已存在
-		}
-		try {
-			await adapter.mkdir(this.cacheDir);
-		} catch {
-			// 目录已存在
-		}
+	private get legacyBaseDir(): string {
+		return `${this.app.vault.configDir}/${CACHE_ROOT}`;
+	}
+
+	private get legacyDeviceDir(): string {
+		return legacyDeviceCacheDir(this.app.vault.configDir, this.device.getDeviceId());
 	}
 
 	/**
-	 * 一次性迁移旧版本（0.5.15 及之前）写在缓存根目录 / vaultIdentifier 子目录下的
-	 * pending/hash 缓存到本机 devices/<deviceId>/ 目录。仅在目标文件不存在时迁移，
-	 * 迁移后删除旧文件，避免旧数据被同步到其它电脑时重复生效。
+	 * 一次性迁移（0.5.16 → 0.5.17）：把旧版写在 vault 内的 pending/hash 缓存文件
+	 * 读入本机 localStorage，随后删除本机 deviceId 目录，让设备私有数据彻底不落 vault。
+	 *
+	 * 只清理本机自己的目录：删其它设备的目录会经 OneDrive 同步到那台电脑，
+	 * 可能误删它仍在使用的缓存。其它设备的目录会在各自升级时各自清理。
 	 */
-	private async migrateLegacyCache() {
-		const base = `${this.app.vault.configDir}/${CACHE_ROOT}`;
-		const legacyDirs = [base, cacheDirFor(this.app.vault.configDir, this.device.getDeviceId())];
-		for (const name of [PENDING_CACHE_FILENAME, HASH_CACHE_FILENAME]) {
-			const target = `${this.cacheDir}/${name}`;
-			if (await this.adapterExists(target)) continue;
-			for (const dir of legacyDirs) {
-				if (dir === this.cacheDir) continue;
-				const src = `${dir}/${name}`;
-				if (!(await this.adapterExists(src))) continue;
-				try {
-					const content = await this.app.vault.adapter.read(src);
-					await this.app.vault.adapter.write(target, content);
-					await this.app.vault.adapter.remove(src);
-				} catch (err) {
-					logError("migrate legacy cache failed", err);
-				}
-				break;
+	private async migrateLegacyCacheFiles() {
+		if (this.device.getCache(PENDING_CACHE_NAME) === null && this.device.getCache(HASH_CACHE_NAME) === null) {
+			await this.importLegacyCacheFile(LEGACY_HASH_CACHE_FILENAME, HASH_CACHE_NAME);
+			await this.importLegacyCacheFile(LEGACY_PENDING_FILENAME, PENDING_CACHE_NAME);
+		}
+		await this.removeLegacyCacheFiles();
+	}
+
+	private async importLegacyCacheFile(filename: string, cacheName: string) {
+		const candidates = [`${this.legacyDeviceDir}/${filename}`, `${this.legacyBaseDir}/${filename}`];
+		for (const src of candidates) {
+			try {
+				if (!(await this.app.vault.adapter.exists(src))) continue;
+				this.device.setCache(cacheName, await this.app.vault.adapter.read(src));
+				return;
+			} catch (err) {
+				logError("import legacy cache failed", err);
 			}
 		}
 	}
 
-	private async adapterExists(path: string): Promise<boolean> {
+	private async removeLegacyCacheFiles() {
+		for (const filename of [LEGACY_PENDING_FILENAME, LEGACY_HASH_CACHE_FILENAME]) {
+			const path = `${this.legacyDeviceDir}/${filename}`;
+			try {
+				if (await this.app.vault.adapter.exists(path)) {
+					await this.app.vault.adapter.remove(path);
+				}
+			} catch (err) {
+				logError("remove legacy cache failed", err);
+			}
+		}
+		// 本机目录清空后移除之；仍留有其它设备的目录时移除会失败，忽略即可。
 		try {
-			return await this.app.vault.adapter.exists(path);
+			await this.app.vault.adapter.rmdir(this.legacyDeviceDir, false);
 		} catch {
-			return false;
+			// 目录不存在或非空
 		}
 	}
 
@@ -369,8 +361,7 @@ export class StagingManager {
 
 	private async savePendingCache() {
 		try {
-			const data = Array.from(this.pendingModifiedFiles);
-			await this.app.vault.adapter.write(this.pendingCachePath, JSON.stringify(data));
+			this.device.setCache(PENDING_CACHE_NAME, JSON.stringify(Array.from(this.pendingModifiedFiles)));
 		} catch (err) {
 			logError("save pending cache failed", err);
 		}
@@ -378,7 +369,8 @@ export class StagingManager {
 
 	private async loadPendingCache() {
 		try {
-			const data = await this.app.vault.adapter.read(this.pendingCachePath);
+			const data = this.device.getCache(PENDING_CACHE_NAME);
+			if (!data) return;
 			const parsed: unknown = JSON.parse(data);
 			if (Array.isArray(parsed)) {
 				for (const p of parsed) {
@@ -388,16 +380,12 @@ export class StagingManager {
 				}
 			}
 		} catch (err) {
-			if (!isENOENT(err)) logError("load pending cache failed", err);
+			logError("load pending cache failed", err);
 		}
 	}
 
 	private async clearPendingCache() {
-		try {
-			await this.app.vault.adapter.remove(this.pendingCachePath);
-		} catch (err) {
-			if (!isENOENT(err)) logError("clear pending cache failed", err);
-		}
+		this.device.removeCache(PENDING_CACHE_NAME);
 	}
 
 	private async saveHashCache() {
@@ -410,7 +398,7 @@ export class StagingManager {
 				}
 			}
 			this.lastPushedHashes = new Map(Object.entries(data));
-			await this.app.vault.adapter.write(this.hashCachePath, JSON.stringify(data));
+			this.device.setCache(HASH_CACHE_NAME, JSON.stringify(data));
 		} catch (err) {
 			logError("save hash cache failed", err);
 		}
@@ -418,7 +406,8 @@ export class StagingManager {
 
 	private async loadHashCache() {
 		try {
-			const data = await this.app.vault.adapter.read(this.hashCachePath);
+			const data = this.device.getCache(HASH_CACHE_NAME);
+			if (!data) return;
 			const parsed: unknown = JSON.parse(data);
 			if (parsed && typeof parsed === "object") {
 				const cache = parsed as Record<string, unknown>;
@@ -429,7 +418,7 @@ export class StagingManager {
 				}
 			}
 		} catch (err) {
-			if (!isENOENT(err)) logError("load hash cache failed", err);
+			logError("load hash cache failed", err);
 		}
 	}
 }

@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.17] - 2026-10-17
+
+### Changed
+- **缓存也移入本机 localStorage**：pending / hash 缓存不再写在 vault 内的 `plugins/ginkgo-backup/devices/<deviceId>/` 文件，改为与本机设备状态同一套 localStorage 命名空间（`ginkgo.<vaultKey>.cache.*`）。这样设备私有数据**彻底不落 vault**，不再随 OneDrive 等同步工具推到其它电脑、也不再在各自 vault 里堆积另一个设备的缓存目录。
+- **升级自动迁移**：首次启动时把旧版写在 vault 内的缓存文件读入 localStorage，并清理本机自己的 `devices/<deviceId>/` 目录（不触碰其它设备的目录，避免删除操作经同步误删那台电脑仍在用的缓存）。
+- **data.json 只保留已知偏好键**：加载后自动清除所有非当前版本的字段，包括历史遗留的 `autoBackup` / `autoBackupIntervalMinutes` 与设备私有字段（apiHost/apiPort/apiToken/sourceId/vaultIdentifier），避免残留字段继续被同步。
+
 ## [0.5.16] - 2026-10-17
 
 ### Fixed

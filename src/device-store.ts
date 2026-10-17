@@ -54,22 +54,25 @@ export interface DeviceStoreSeed {
 }
 
 /**
- * 设备私有状态存储：apiHost / apiPort / apiToken / sourceId 与 deviceId。
+ * 设备私有状态存储：apiHost / apiPort / apiToken / sourceId、deviceId，
+ * 以及 pending / hash 等设备私有缓存。
  *
- * 为什么不放在 data.json？data.json 位于 vault 内，会被 OneDrive 等同步工具
- * 推到其它电脑，导致 sourceId / token 跨设备串台。这里改用 Obsidian 的
- * localStorage（Electron 存于本机用户目录，不在 vault 内，不随同步走）。
+ * 为什么不放在 data.json 或 vault 内的文件？它们都位于 vault 内，会被 OneDrive
+ * 等同步工具推到其它电脑，导致 sourceId / token 串台、缓存互相覆盖。
+ * 这里统一改用 Obsidian 的 localStorage（Electron 存于本机用户目录，
+ * 不在 vault 内，不随同步走）。
  */
 export class DeviceStore {
+	private vaultKey: string;
 	private deviceKey: string;
 	private deviceIdKey: string;
 	private deviceId = "";
 	private settings: DeviceSettings = { ...DEFAULT_DEVICE_SETTINGS };
 
 	constructor(vaultPath: string) {
-		const vaultKey = vaultKeyFor(vaultPath);
-		this.deviceKey = `ginkgo.${vaultKey}.device`;
-		this.deviceIdKey = `ginkgo.${vaultKey}.deviceId`;
+		this.vaultKey = vaultKeyFor(vaultPath);
+		this.deviceKey = `ginkgo.${this.vaultKey}.device`;
+		this.deviceIdKey = `ginkgo.${this.vaultKey}.deviceId`;
 	}
 
 	/**
@@ -114,6 +117,29 @@ export class DeviceStore {
 	update(patch: Partial<DeviceSettings>) {
 		Object.assign(this.settings, patch);
 		this.persistSettings();
+	}
+
+	/** 读取设备私有缓存（JSON 字符串或 null）。 */
+	getCache(name: string): string | null {
+		return this.readItem(this.cacheKey(name));
+	}
+
+	/** 写入设备私有缓存。 */
+	setCache(name: string, value: string) {
+		this.writeItem(this.cacheKey(name), value);
+	}
+
+	/** 删除设备私有缓存。 */
+	removeCache(name: string) {
+		try {
+			localStorage.removeItem(this.cacheKey(name));
+		} catch (err) {
+			logError("remove device cache failed", err);
+		}
+	}
+
+	private cacheKey(name: string): string {
+		return `ginkgo.${this.vaultKey}.cache.${name}`;
 	}
 
 	private validHost(value: unknown, fallback: string): string {

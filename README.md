@@ -92,7 +92,7 @@ The engine can also link your devices directly over your local network — lapto
 | API token | — | Authentication token from Ginkgo Backup *Settings → API* |
 | Source ID | `0` | Auto-detected; can be set manually if needed |
 
-Connection settings are stored per device (locally), so multiple computers syncing the same vault keep their own token and backup source.
+Connection settings, the device id, and the pending/hash caches are stored per device (locally, outside the vault), so multiple computers syncing the same vault keep their own token, backup source, and caches without interfering with each other.
 
 ### Backup Strategy
 | Setting | Default | Description |
