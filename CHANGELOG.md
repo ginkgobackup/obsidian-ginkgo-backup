@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.18] - 2026-11-11
+
+### Fixed
+- **推送永久失败：pending 队列被一条 `file:C:/...` 脏路径毒化**。vault 索引里出现了一条带协议前缀的路径（`file:C:/Users/.../某某.md`），第 0.5.17 版把它原样当作 `rel_path` 发到 `/staging/push`。服务端把它拼成 `<staging>/files/file:C:\...`，Windows 不允许路径段含 `:` ⇒ 建目录失败返回 500；因为一次请求是整批提交，**同批的正常笔记也一起失败**，失败后插件又把整批（含脏条目）回填进 pending，于是每次推送都是同一个「服务器错误」，永远推不上去。
+- **新增 `isVaultRelativePath()` 守卫**（`utils.ts`）：带盘符/协议前缀（`file:`、`app:`、`obsidian:`）、绝对路径、含 `..` 的条目一律视为非法。三处生效 —— ① vault `modify` 事件里不再让脏路径入队；② `loadPendingCache()` 加载时直接剔除历史脏数据（升级后自动清掉毒丸）；③ 推送前再过滤一次，单条脏数据只被丢弃，不再拖垮整批。
+- **`stagingPushFile()` 拒绝 vault 外路径**并给出 Notice，而不是发一个必失败请求。
+
 ## [0.5.17] - 2026-10-17
 
 ### Changed

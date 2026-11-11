@@ -93,6 +93,29 @@ export function isPathExcluded(filePath: string, patterns: string[]): boolean {
 }
 
 /**
+ * 判断路径是否是「vault 内的相对路径」。
+ *
+ * 正常 TFile.path 一定是相对路径，但 vault 索引里出现过带协议前缀的条目
+ * （如 `file:C:/Users/.../笔记.md`）：这种字符串被当成 rel_path 发到服务端后，
+ * 服务端会在 `<staging>/files/file:C:\...` 上建目录 —— Windows 不允许路径段
+ * 含 `:`，整批推送直接 500，且 pending 队列会在失败后把这条脏数据一直回填，
+ * 导致之后每次推送全部失败（本地正常笔记也推不上去）。
+ *
+ * 因此带盘符/协议前缀、绝对路径、含 `..` 的条目一律视为非法：不再入队，
+ * 也不进 payload。跳过它们只是少推一个 vault 外的文件，不会阻塞其它文件。
+ */
+export function isVaultRelativePath(filePath: string): boolean {
+	if (!filePath) return false;
+	if (filePath.startsWith("/") || filePath.startsWith("\\")) return false;
+	// 盘符（C:）与协议前缀（file: / app: / obsidian:）同属 `scheme:` 形态
+	if (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(filePath)) return false;
+	// Windows 文件名不允许冒号，带冒号的相对路径同样会在服务端建目录失败
+	if (/^[A-Za-z]:[\\/]/.test(filePath)) return false;
+	if (filePath.includes(":")) return false;
+	return !filePath.split(/[\\/]/).some((seg) => seg === ".." || seg === ".");
+}
+
+/**
  * 判断 host 是否为 loopback（本机回环）。
  */
 export function isLoopbackHost(host: string): boolean {

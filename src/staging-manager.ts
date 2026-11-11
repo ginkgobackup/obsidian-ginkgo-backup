@@ -2,7 +2,7 @@ import { Notice, TFile, debounce, type EventRef, type Debouncer } from "obsidian
 import { GinkgoBackupClient } from "./api";
 import { encodeText, encodeBinary } from "./encoding";
 import { t } from "./i18n";
-import { formatBytes, logError, isPathExcluded } from "./utils";
+import { formatBytes, logError, isPathExcluded, isVaultRelativePath } from "./utils";
 import { handleError } from "./ui-utils";
 import type { GinkgoBackupSettings, FilePush } from "./types";
 import { sanitizeDeviceId, type DeviceStore } from "./device-store";
@@ -173,6 +173,11 @@ export class StagingManager {
 		if (this.settings.stagingPushOnSave) {
 			this.modifyEventRef = this.app.vault.on("modify", async (file) => {
 				if (!(file instanceof TFile)) return;
+				if (!isVaultRelativePath(file.path)) {
+					// 带 file:/盘符前缀的异常条目：入队就会毒化整批推送（见 utils.isVaultRelativePath）
+					logError("skip non-vault path in modify event", file.path);
+					return;
+				}
 				if (isPathExcluded(file.path, this.settings.excludePaths)) return;
 				if (!this.isWatchedExtension(file)) return;
 				if (await this.isLargeFile(file)) {
@@ -261,8 +266,17 @@ export class StagingManager {
 		const failedPaths: string[] = [];
 		for (const filePath of filePaths) {
 			try {
+				if (!isVaultRelativePath(filePath)) {
+					// 脏条目直接丢弃：它推不上去，留着只会让每轮推送都整批 500
+					logError("drop non-vault path from pending", filePath);
+					continue;
+				}
 				const file = this.app.vault.getAbstractFileByPath(filePath);
 				if (!(file instanceof TFile)) continue;
+				if (!isVaultRelativePath(file.path)) {
+					logError("drop non-vault TFile from pending", file.path);
+					continue;
+				}
 				if (await this.isLargeFile(file)) {
 					new Notice(t("notice.largeFileSkipped", { name: file.name, size: formatBytes(this.settings.largeFileThresholdBytes) }), 5000);
 					continue;
@@ -315,6 +329,12 @@ export class StagingManager {
 		const sourceId = this.getVaultSourceId();
 		if (sourceId === 0) {
 			new Notice(t("notice.sourceNotConfigured"));
+			return;
+		}
+
+		if (!isVaultRelativePath(file.path)) {
+			logError("refuse to push non-vault file", file.path);
+			new Notice(t("notice.nonVaultFile", { path: file.path }), 6000);
 			return;
 		}
 
@@ -374,7 +394,13 @@ export class StagingManager {
 			const parsed: unknown = JSON.parse(data);
 			if (Array.isArray(parsed)) {
 				for (const p of parsed) {
-					if (typeof p === "string" && !isPathExcluded(p, this.settings.excludePaths)) {
+					if (typeof p !== "string") continue;
+					if (!isVaultRelativePath(p)) {
+						// 历史脏数据（如 `file:C:/...`）在加载时即剔除，避免继续毒化推送
+						logError("drop non-vault path while loading pending", p);
+						continue;
+					}
+					if (!isPathExcluded(p, this.settings.excludePaths)) {
 						this.pendingModifiedFiles.add(p);
 					}
 				}

@@ -30,6 +30,7 @@ export type I18nKey =
 	| "notice.cancelRequested"
 	| "notice.autoBackupPaused"
 	| "notice.largeFileSkipped"
+	| "notice.nonVaultFile"
 	| "status.never"
 	| "status.disconnected"
 	| "status.connected"
@@ -282,6 +283,7 @@ const translations: Record<Locale, Record<I18nKey, string>> = {
 		"notice.cancelRequested": "Ginkgo: 已请求取消备份",
 		"notice.autoBackupPaused": "Ginkgo: 未连接，自动备份已暂停",
 		"notice.largeFileSkipped": "Ginkgo: {{name}} 超过 {{size}}，跳过即时推送，将由全量备份处理",
+		"notice.nonVaultFile": "Ginkgo: {{path}} 不在 Vault 内（带盘符/协议前缀），已跳过推送",
 		"status.never": "从未",
 		"status.disconnected": "未连接",
 		"status.connected": "已连接",
@@ -533,6 +535,7 @@ const translations: Record<Locale, Record<I18nKey, string>> = {
 		"notice.cancelRequested": "Ginkgo: backup cancel requested",
 		"notice.autoBackupPaused": "Ginkgo: disconnected, auto backup paused",
 		"notice.largeFileSkipped": "Ginkgo: {{name}} exceeds {{size}}, skipped instant push; will be handled by full backup",
+		"notice.nonVaultFile": "Ginkgo: {{path}} is outside the vault (drive/URI prefix), push skipped",
 		"status.never": "never",
 		"status.disconnected": "disconnected",
 		"status.connected": "connected",

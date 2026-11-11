@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import {
 	formatBytes,
 	isPathExcluded,
+	isVaultRelativePath,
 	tsToDate,
 	isSentinelTs,
 	effectiveTs,
@@ -204,6 +205,28 @@ test("classifyNetworkError: 服务端错误消息不误判为连接失败", () =
 	assert.equal(classifyNetworkError("internal server error"), false);
 	assert.equal(classifyNetworkError("sql: no rows in result set"), false);
 	assert.equal(classifyNetworkError("bad gateway"), false);
+});
+
+test("isVaultRelativePath: 正常 vault 相对路径", () => {
+	assert.equal(isVaultRelativePath("首页.md"), true);
+	assert.equal(isVaultRelativePath("交易/交易学习/未命名.md"), true);
+	assert.equal(isVaultRelativePath("学习 思考/AI 冲击下的“地狱期”.md"), true);
+});
+
+test("isVaultRelativePath: 带协议前缀 / 盘符的异常条目", () => {
+	assert.equal(isVaultRelativePath("file:C:/Users/x/笔记.md"), false);
+	assert.equal(isVaultRelativePath("file:///C:/Users/x/笔记.md"), false);
+	assert.equal(isVaultRelativePath("C:/Users/x/笔记.md"), false);
+	assert.equal(isVaultRelativePath("C:\\Users\\x\\笔记.md"), false);
+	assert.equal(isVaultRelativePath("app://obsidian.md/笔记.md"), false);
+});
+
+test("isVaultRelativePath: 绝对路径与穿越", () => {
+	assert.equal(isVaultRelativePath(""), false);
+	assert.equal(isVaultRelativePath("/etc/passwd"), false);
+	assert.equal(isVaultRelativePath("\\笔记.md"), false);
+	assert.equal(isVaultRelativePath("../outside.md"), false);
+	assert.equal(isVaultRelativePath("a/../../b.md"), false);
 });
 
 test("classifyNetworkError: 大小写不敏感", () => {
