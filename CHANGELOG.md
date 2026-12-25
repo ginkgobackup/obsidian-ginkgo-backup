@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.19] - 2026-12-25
+
+### Changed
+- **插件界面重设计为「原生 Obsidian 融合」风格**：全面重写 `styles.css`，所有颜色改由 Obsidian 官方 CSS 变量驱动（背景、文字、强调色、成功/警告/错误色），自动适配亮/暗主题与社区主题，不再固定紫色主题色。
+- 时间线视图采用原生 ItemView 紧凑密度：点阵日历、4 列当日统计条、快照时间轴与语义标签；设置页自定义块、版本历史、快照详情、首次引导、仓库选择与恢复预览统一到 Obsidian 原生控件与弹窗规范，差异视图新增行号槽。
+
 ## [0.5.18] - 2026-11-11
 
 ### Fixed
